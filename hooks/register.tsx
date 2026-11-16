@@ -485,6 +485,10 @@ export const resyncRequest = (labels: string[]) =>
     'Leave out what was answered or no longer applies. If nothing is open, say so in one line.',
   ].join(' ')
 
+// The prompt that starts Claude's turn after /decisions; the request itself is the command's
+// hidden context.
+export const RESYNC_MARKER = '↻ /decisions'
+
 const clear = async ($: EngineInterface) => {
   drafts.clear()
   await update($, rows, () => [])
@@ -1104,11 +1108,15 @@ export const register: Register = (on, options) => {
     await update($, hiddenLabels, () => [])
     const labels = (await read($, rows)).map(row => row.p.label)
     // The user's own command, with the mod's fixed text: nothing Claude wrote goes out as theirs.
-    // Not from this hook itself: the engine refuses a submit that would wait on the turn this
-    // hook holds. Right after it instead; the prompt starts its own turn once the session is idle.
-    const text = resyncRequest(labels)
-    $.clock.after(0, () => void $.prompt.submit({ text, asUser: true }).catch(() => undefined))
-    return { text: t('commandAsked') }
+    // The request is the command's `context`: Claude reads it right after the command's row, and
+    // the chat does not show it (the row says what happens; the bar filling is the result). A
+    // prompt still has to start Claude's turn. The engine refuses an empty one, so its text is a
+    // fixed marker, the same in every language and not starting with `/`, which would run the
+    // command again. Not from this hook itself: the engine refuses a submit that would wait on the
+    // turn this hook holds. Right after it instead; the prompt starts its turn once the session is
+    // idle.
+    $.clock.after(0, () => void $.prompt.submit({ text: RESYNC_MARKER, asUser: true }).catch(() => undefined))
+    return { text: t('commandAsked'), context: [resyncRequest(labels)] }
   })
 
   // Adds one section of its own, `instructions`: how Claude uses the bar. Everything else Claude is

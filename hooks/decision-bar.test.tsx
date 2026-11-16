@@ -423,19 +423,23 @@ test('/decisions with nothing hidden asks Claude to put the open decisions back'
   const sent = setup(on)
   on('command.run', () => ({ text: '' }))
 
-  // An empty bar, as after a rewind: one message, the mod's fixed request, as the user's.
+  // An empty bar, as after a rewind: the mod's fixed request is the command's hidden context,
+  // which Claude reads and the chat does not show; one message as the user's, a fixed marker (the
+  // engine refuses an empty one), starts Claude's turn.
   const asked = await $.command.run({ command: 'decisions', args: '' } as Parameters<typeof $.command.run>[0])
   expect(asked.text).toContain('Asking Claude')
+  expect(asked.context?.length).toBe(1)
+  expect(asked.context![0]).toContain('still open in this conversation back into the decision bar')
+  expect(asked.context![0]).toContain('The bar is empty now.')
   await settle()
-  expect(sent.length).toBe(1)
-  expect(sent[0]).toContain('still open in this conversation back into the decision bar')
-  expect(sent[0]).toContain('The bar is empty now.')
+  expect(sent).toEqual(['↻ /decisions'])
 
   // With rows in the bar and nothing hidden, Claude hears which labels are there already.
   await $.tool.call({ tool: TOOL, ...EN, proposals: [PROPOSALS[0]!] })
-  await $.command.run({ command: 'decisions', args: '' } as Parameters<typeof $.command.run>[0])
+  const again = await $.command.run({ command: 'decisions', args: '' } as Parameters<typeof $.command.run>[0])
+  expect(again.context![0]).toContain('The bar holds now: T1;')
   await settle()
-  expect(sent[1]).toContain('The bar holds now: T1;')
+  expect(sent).toEqual(['↻ /decisions', '↻ /decisions'])
 })
 
 test('/decisions restores hidden ones first and asks nothing; the next time it asks', async ($, on) => {

@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+- `/decisions` no longer shows its request to Claude in the chat. The request is now the
+  command's hidden context, which Claude reads and the chat does not show; the only thing visible
+  is a short `↻ /decisions` message that starts Claude's turn (the engine does not take an empty
+  one). The command's own line still says what happens, and the bar filling is the result.
+
 ## 1.6.0 — 2026-11-12
 
 - Your own answer: next to agree and disagree, or the decision's own answers, a circle just before
