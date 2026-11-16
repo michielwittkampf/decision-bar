@@ -50,7 +50,6 @@ const NL = {
   undecided: '{label} (nog geen beslissing)',
   messageRemark: 'Opmerking: {remark}',
   commandRestored: '{n} beslissing(en) staan weer boven het invoerveld.',
-  commandAsked: 'Claude zet de open beslissingen uit dit gesprek terug in de balk.',
 }
 
 const mount = async ($: EngineInterface, spec: Parameters<EngineInterface['ui']['mount']>[0]) => {
@@ -401,9 +400,28 @@ test('after Hide: a row with Restore brings everything back, with choices and re
   expect(String(res.result)).not.toContain('hidden')
 })
 
-test('the Restore row goes away on the next message; /decisions still works', async ($, on) => {
+// The restore command, as the person runs it (`/decision-bar:restore`). Below the plugin, the
+// command stands for its skill: an answer of "skill ran" means the mod let the skill run, which
+// starts Claude's turn; any other answer is the mod's own, and no turn follows.
+const RESTORE = 'decision-bar:restore'
+const SKILL_RAN = 'skill ran'
+const runRestore = ($: EngineInterface) =>
+  $.command.run({ command: RESTORE, args: '' } as Parameters<typeof $.command.run>[0])
+// The text Claude reads for the restore skill, after the mod's skill.prompt hook.
+const skillText = async ($: EngineInterface, pluginName = 'decision-bar') =>
+  (
+    await $.skill.prompt({
+      skill: RESTORE,
+      text: 'the file as written',
+      frontmatter: {},
+      source: 'plugin',
+      pluginName,
+    } as unknown as Parameters<typeof $.skill.prompt>[0])
+  ).text
+
+test('the Restore row goes away on the next message; the restore command still works', async ($, on) => {
   setup(on)
-  on('command.run', () => ({ text: '' }))
+  on('command.run', () => ({ text: SKILL_RAN }))
 
   await $.tool.call({ tool: TOOL, ...EN, proposals: PROPOSALS })
   const ui = await mount($, { ...BAND, surface: 'desktop' })
@@ -412,56 +430,54 @@ test('the Restore row goes away on the next message; /decisions still works', as
   await ui.redraw()
   expect(await ui.find({ key: 'restore' })).toBeUndefined()
 
-  const back = await $.command.run({ command: 'decisions', args: '' } as Parameters<typeof $.command.run>[0])
+  const back = await runRestore($)
   expect(back.text).toContain('3 decision(s)')
   await ui.redraw()
   expect(await ui.find({ key: 'agree-0' })).toBeDefined()
-
 })
 
-test('/decisions with nothing hidden asks Claude to put the open decisions back', async ($, on) => {
+test('the restore command with nothing hidden runs its skill, whose text asks Claude to put the open decisions back', async ($, on) => {
   const sent = setup(on)
-  on('command.run', () => ({ text: '' }))
+  on('command.run', () => ({ text: SKILL_RAN }))
+  on('skill.prompt', (_$, e) => ({ text: e.text }))
 
-  // An empty bar, as after a rewind: the mod's fixed request is the command's hidden context,
-  // which Claude reads and the chat does not show; one message as the user's, a fixed marker (the
-  // engine refuses an empty one), starts Claude's turn.
-  const asked = await $.command.run({ command: 'decisions', args: '' } as Parameters<typeof $.command.run>[0])
-  expect(asked.text).toContain('Asking Claude')
-  expect(asked.context?.length).toBe(1)
-  expect(asked.context![0]).toContain('still open in this conversation back into the decision bar')
-  expect(asked.context![0]).toContain('The bar is empty now.')
+  // An empty bar, as after a rewind: the skill runs, and the mod sends nothing in the user's name.
+  const asked = await runRestore($)
+  expect(asked.text).toBe(SKILL_RAN)
   await settle()
-  expect(sent).toEqual(['↻ /decisions'])
+  expect(sent).toEqual([])
 
-  // With rows in the bar and nothing hidden, Claude hears which labels are there already.
+  // The skill's text is the mod's fixed request, which Claude reads and the chat does not show.
+  const text = await skillText($)
+  expect(text).toContain('still open in this conversation back into the decision bar')
+  expect(text).toContain('The bar is empty now.')
+
+  // With rows in the bar, Claude hears which labels are there already.
   await $.tool.call({ tool: TOOL, ...EN, proposals: [PROPOSALS[0]!] })
-  const again = await $.command.run({ command: 'decisions', args: '' } as Parameters<typeof $.command.run>[0])
-  expect(again.context![0]).toContain('The bar holds now: T1;')
-  await settle()
-  expect(sent).toEqual(['↻ /decisions', '↻ /decisions'])
+  expect(await skillText($)).toContain('The bar holds now: T1;')
+
+  // A skill of the same name from another plugin is left as it is.
+  expect(await skillText($, 'other-plugin')).toBe('the file as written')
 })
 
-test('/decisions restores hidden ones first and asks nothing; the next time it asks', async ($, on) => {
+test('the restore command brings hidden ones back without Claude; the next time its skill runs', async ($, on) => {
   const sent = setup(on)
-  on('command.run', () => ({ text: '' }))
+  on('command.run', () => ({ text: SKILL_RAN }))
 
   await $.tool.call({ tool: TOOL, ...EN, proposals: PROPOSALS })
   const ui = await mount($, { ...BAND, surface: 'desktop' })
   await ui.press({ key: 'hide' })
-  const back = await $.command.run({ command: 'decisions', args: '' } as Parameters<typeof $.command.run>[0])
+  const back = await runRestore($)
   expect(back.text).toContain('3 decision(s)')
   await settle()
   expect(sent.length).toBe(0)
 
-  await $.command.run({ command: 'decisions', args: '' } as Parameters<typeof $.command.run>[0])
-  await settle()
-  expect(sent.length).toBe(1)
+  expect((await runRestore($)).text).toBe(SKILL_RAN)
 })
 
-test('/decisions lets Claude put back labels the user hid earlier', async ($, on) => {
+test('the restore command lets Claude put back labels the user hid earlier', async ($, on) => {
   setup(on)
-  on('command.run', () => ({ text: '' }))
+  on('command.run', () => ({ text: SKILL_RAN }))
 
   // T1 hidden, then T2 hidden: only T2 is the last hidden group, T1 stays a hidden label.
   await $.tool.call({ tool: TOOL, ...EN, proposals: [PROPOSALS[0]!] })
@@ -470,12 +486,12 @@ test('/decisions lets Claude put back labels the user hid earlier', async ($, on
   await $.tool.call({ tool: TOOL, ...EN, proposals: [PROPOSALS[1]!] })
   await ui.redraw()
   await ui.press({ key: 'hide' })
-  await $.command.run({ command: 'decisions', args: '' } as Parameters<typeof $.command.run>[0])
+  await runRestore($)
   const skipped = await $.tool.call({ tool: TOOL, ...EN, proposals: [PROPOSALS[0]!] })
   expect(String(skipped.result)).toContain('hidden earlier by the user: T1')
 
-  // Nothing left to restore: /decisions asks Claude, and T1 is no longer kept out.
-  await $.command.run({ command: 'decisions', args: '' } as Parameters<typeof $.command.run>[0])
+  // Nothing left to restore: the skill runs, and T1 is no longer kept out.
+  expect((await runRestore($)).text).toBe(SKILL_RAN)
   const res = await $.tool.call({ tool: TOOL, ...EN, proposals: [PROPOSALS[0]!] })
   expect(String(res.result)).toContain('Added: T1.')
 })

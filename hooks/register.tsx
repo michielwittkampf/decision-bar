@@ -5,7 +5,8 @@ import type { Decision, LastHidden, Proposal, Row } from '../types'
 
 const TOOL = 'decisions'
 const TOOL_FULL = 'mcp__decision-bar__decisions'
-const COMMAND = 'decisions'
+// The skill in skills/restore; the engine names a plugin's skill after the plugin.
+const COMMAND = 'decision-bar:restore'
 // The engine may report the tool with a prefix, but the server part must be exactly decision-bar,
 // so a tool of another server whose name merely ends the same is not taken for this one.
 const OUR_TOOL = new RegExp(`(?:^|_)decision-bar__${TOOL}$`)
@@ -66,7 +67,6 @@ const EN = {
   undecided: '{label} (no decision yet)',
   messageRemark: 'Remark: {remark}',
   commandRestored: '{n} decision(s) back above the prompt.',
-  commandAsked: 'Asking Claude to put the open decisions from this conversation back into the bar.',
 } as const
 type TextKey = keyof typeof EN
 type Translate = (k: TextKey, vars?: Record<string, string | number>) => string
@@ -472,7 +472,7 @@ const restore = async ($: EngineInterface): Promise<number> => {
   return back.length
 }
 
-// What /decisions asks Claude when it has nothing hidden to bring back: the bar can lose decisions
+// What the restore command asks Claude when it has nothing hidden to bring back: the bar can lose decisions
 // that are still open in the conversation (after a rewind, among others), and Claude, who reads the
 // conversation, can put them back. Fixed text: only the labels now in the bar are filled in, and
 // they were cleaned when Claude put them there.
@@ -484,10 +484,6 @@ export const resyncRequest = (labels: string[]) =>
       : 'The bar is empty now.',
     'Leave out what was answered or no longer applies. If nothing is open, say so in one line.',
   ].join(' ')
-
-// The prompt that starts Claude's turn after /decisions; the request itself is the command's
-// hidden context.
-export const RESYNC_MARKER = '↻ /decisions'
 
 const clear = async ($: EngineInterface) => {
   drafts.clear()
@@ -1087,36 +1083,34 @@ export const register: Register = (on, options) => {
       },
       isDeferred: false,
     })
-    await $.command.register({
-      name: COMMAND,
-      description: 'Bring hidden decisions back, or have Claude put the open ones back into the bar',
-    })
 
     return next(e)
   })
 
-  // Only this mod's own /decisions command (the matcher); other commands never reach this hook.
-  // First what the user hid last. With nothing hidden, the bar may have lost decisions that are
-  // still open (a rewind, among others): Claude reads the conversation and puts them back, as when
-  // the user asks for that in their own words. Labels hidden earlier no longer stand in the way.
-  on('command.run', { command: COMMAND }, async $ => {
+  // Only this mod's own restore command (the matcher); other commands never reach this hook.
+  // First what the user hid last: answered here, without `next`, so the skill does not run and
+  // Claude gets no turn. With nothing hidden, the bar may have lost decisions that are still open
+  // (a rewind, among others): `next` runs the skill, whose text Claude reads and the chat does not
+  // show (see skill.prompt below), and Claude puts them back from the conversation. Labels hidden
+  // earlier no longer stand in the way.
+  on('command.run', { command: COMMAND }, async ($, e, next) => {
     const count = await restore($)
-    const t = await currentTranslator($)
     if (count > 0) {
+      const t = await currentTranslator($)
       return { text: t('commandRestored', { n: count }) }
     }
     await update($, hiddenLabels, () => [])
+    return next(e)
+  })
+
+  // The restore skill's text: the mod's fixed request, with the labels now in the bar filled in
+  // (cleaned when Claude put them there). Nothing Claude wrote goes out as the user's.
+  on('skill.prompt', { skill: COMMAND }, async ($, e, next) => {
+    if (e.pluginName !== 'decision-bar') {
+      return next(e)
+    }
     const labels = (await read($, rows)).map(row => row.p.label)
-    // The user's own command, with the mod's fixed text: nothing Claude wrote goes out as theirs.
-    // The request is the command's `context`: Claude reads it right after the command's row, and
-    // the chat does not show it (the row says what happens; the bar filling is the result). A
-    // prompt still has to start Claude's turn. The engine refuses an empty one, so its text is a
-    // fixed marker, the same in every language and not starting with `/`, which would run the
-    // command again. Not from this hook itself: the engine refuses a submit that would wait on the
-    // turn this hook holds. Right after it instead; the prompt starts its turn once the session is
-    // idle.
-    $.clock.after(0, () => void $.prompt.submit({ text: RESYNC_MARKER, asUser: true }).catch(() => undefined))
-    return { text: t('commandAsked'), context: [resyncRequest(labels)] }
+    return { text: resyncRequest(labels) }
   })
 
   // Adds one section of its own, `instructions`: how Claude uses the bar. Everything else Claude is
@@ -1196,7 +1190,7 @@ export const register: Register = (on, options) => {
 
   // A message of the user's own: the Restore row and what was typed in the bar are settled.
   on('prompt.submit', async ($, e, next) => {
-    // The "hidden — Restore" row belongs to the moment of hiding; /decisions keeps working.
+    // The "hidden — Restore" row belongs to the moment of hiding; the restore command keeps working.
     await update($, lastHidden, last => (last && last.show ? { ...last, show: false } : last)).catch(() => undefined)
     await commitDrafts($).catch(() => undefined)
     return next(e)

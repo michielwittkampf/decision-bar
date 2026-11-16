@@ -8,6 +8,7 @@ the mod does, hook by hook, is in [docs/how-it-works.md](docs/how-it-works.md).
 | Path | What |
 |---|---|
 | `hooks/register.tsx` | the tool, Claude's instructions, state and the bar |
+| `skills/restore/SKILL.md` | the restore command (`/decision-bar:restore`); the mod fills in its text |
 | `hooks/decision-bar.test.tsx` | behaviour tests (terminal and desktop) |
 | `types/index.d.ts` | type contract of the state |
 | `.claude-plugin/` | manifest, marketplace file and the directory icon |

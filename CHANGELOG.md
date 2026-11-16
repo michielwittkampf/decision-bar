@@ -2,10 +2,12 @@
 
 ## Unreleased
 
-- `/decisions` no longer shows its request to Claude in the chat. The request is now the
-  command's hidden context, which Claude reads and the chat does not show; the only thing visible
-  is a short `↻ /decisions` message that starts Claude's turn (the engine does not take an empty
-  one). The command's own line still says what happens, and the bar filling is the result.
+- `/decisions` is now `/decision-bar:restore` (type `/restore` or `/decision` and pick it). It
+  does the same: it brings back what you hid last, and with nothing hidden it has Claude put the
+  open decisions back into the bar. Its request to Claude no longer shows in the chat: the command
+  is now a skill of the plugin, whose text Claude reads and the chat does not show, so you see only
+  the command and Claude's answer. Only you can run it, not Claude. Plugins name their skills
+  after the plugin, hence the longer name.
 
 ## 1.6.0 — 2026-11-12
 

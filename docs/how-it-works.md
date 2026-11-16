@@ -16,7 +16,7 @@ The short version is in [PRIVACY.md](../PRIVACY.md); the details are below.
   for a new chat language, which of the bar's texts to translate. Every other tool call passes
   through unchanged.
 - **What it sends as you.** Only when you click Send, Send all or Agree to all, or press Enter in a
-  remark field, or run `/decisions` with nothing hidden (see below), does the mod submit a message
+  remark field, does the mod submit a message
   in your name (`$.prompt.submit`), to the same conversation. It holds your answers and what they answer: a line per decision,
   `<label> <agree|disagree>: <proposal>`, `<label> → <answer>: <proposal>` or
   `<label> (no decision yet)`, with your remark on its own line below. With the circle just before the
@@ -29,17 +29,16 @@ The short version is in [PRIVACY.md](../PRIVACY.md); the details are below.
   disagree and remark follow the chat language; the line shape itself is fixed.
 - **Your own prompts** (`prompt.submit`, `prompt.edit`) are only read to keep a remark you were
   typing.
-- **The `/decisions` command** (`command.run`) brings the decisions you hid last back into the bar.
-  With nothing hidden to bring back, the bar may have lost decisions that are still open in the
-  conversation: after a rewind, for example, the bar can be empty while the conversation still
-  asks them. Then `/decisions` gives Claude a fixed request to put the open decisions back with
-  the tool, in full, and tells it which labels the bar holds now; Claude reads the conversation
-  and does so, leaving out what was answered. Labels you hid earlier no longer keep those
-  decisions out. The request is the command's `context`: a message Claude reads and the chat does
-  not show. To start Claude's turn the mod then sends one short message in your name, the fixed
-  `↻ /decisions` (the engine refuses an empty one, and a text starting with `/` would run the
-  command again). It goes just after the command (`$.clock.after`): the engine refuses a submit
-  from the `command.run` hook itself, which holds the turn.
+- **The `/decision-bar:restore` command** (`command.run`, `skill.prompt`) brings the decisions you
+  hid last back into the bar; the mod answers it itself, and Claude gets no turn. With nothing
+  hidden to bring back, the bar may have lost decisions that are still open in the conversation:
+  after a rewind, for example, the bar can be empty while the conversation still asks them. Then
+  the command runs as the skill it is (`skills/restore`), which only you can run, not Claude. Its
+  text is the mod's fixed request to put the open decisions back with the tool, in full, with the
+  labels the bar holds now filled in (`skill.prompt`); Claude reads it, the chat does not show it,
+  and Claude reads the conversation and does so, leaving out what was answered. Labels you hid
+  earlier no longer keep those decisions out. A skill, because a mod's own command cannot start
+  Claude's turn: that took a message in your name, which the chat showed.
 - **What it keeps.** Decisions, choices and remarks live in the session's state; a proposal Claude
   changes starts again without its choice and remark. The bar's texts in each language Claude
   translated them into are kept in the mod's own store, so a language is translated once. A
@@ -54,8 +53,8 @@ next to each place the scan points at.
 - **"Mod can read the conversation and submit a prompt."** Submitting the answers is the mod's
   purpose. Nothing reaches the message except the label, proposal and chosen answer Claude put in
   the bar, exactly as shown, the bar's own texts and what you typed, and only on your click or
-  Enter. The one other message is the fixed `↻ /decisions`, only when you run that command, with
-  the command's fixed request as its hidden context (only the labels now in the bar filled in); no
-  other hook submits. What the
+  Enter; no other hook submits. The restore command's request to Claude is no message in your
+  name: it is the text of the mod's own skill, fixed, with only the labels now in the bar filled
+  in, and only when you run that command. What the
   mod reads (`session.surfaces`) only decides whether Claude is told to ask in its reply as well,
   and never goes into a message. See [What the mod does](#what-the-mod-does) above.
