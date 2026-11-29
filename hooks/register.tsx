@@ -32,6 +32,28 @@ const editing = atom({ plugin: 'decision-bar', key: 'editing' } as const, [] as 
 const sentDecisions = atom({ plugin: 'decision-bar', key: 'answered' } as const, {} as Record<string, string>)
 // The remark sent with that decision, if any, shown under it in the box.
 const sentAnswerRemarks = atom({ plugin: 'decision-bar', key: 'answeredRemarks' } as const, {} as Record<string, string>)
+// How often each decision's remark field was renewed (key: label), part of the field's key (see
+// `fieldKey`). An `Input` keeps what the user typed until it is drawn with another `value`, and a
+// field that was typed in is drawn with '' throughout (see `drafts`), so emptying the remark in
+// state alone leaves the text on screen. A field with a new key is a new, empty field.
+const fieldRounds = atom({ plugin: 'decision-bar', key: 'fieldRounds' } as const, {} as Record<string, number>)
+const renewFields = async ($: EngineInterface, labels: string[]) => {
+  if (labels.length > 0) {
+    await update($, fieldRounds, old => {
+      const bumped = { ...old }
+      for (const label of new Set(labels)) {
+        bumped[label] = (bumped[label] ?? 0) + 1
+      }
+      return bumped
+    })
+  }
+}
+// A remark field's key: after its decision (the label, unique in the bar), not after its place,
+// so a row that moves up when one above it leaves does not take over that row's field and text.
+const fieldKey = (prefix: string, label: string, rounds: Record<string, number>) => {
+  const round = rounds[label] ?? 0
+  return `${prefix}remark-${label}${round > 0 ? `~${round}` : ''}`
+}
 
 // The bar's own texts. Only English is built in; any other chat language gets them once from
 // Claude (`translation` in the tool) and the mod keeps them per language in `$.store`.
@@ -518,6 +540,7 @@ const send = async ($: EngineInterface, indexes: number[], agreeToAll = false): 
     .map(i => (list[i] ? messageLine(t, list[i].p, list[i].d, list[i].r) : ''))
     .filter(l => l !== '')
   if (lines.length === 0) {
+    await renewFields($, indexes.filter(i => !!list[i]?.r.trim()).map(i => list[i]!.p.label))
     await update($, rows, old => old.map((row, i) => (indexes.includes(i) ? { ...row, r: '' } : row)))
     return false
   }
@@ -527,6 +550,8 @@ const send = async ($: EngineInterface, indexes: number[], agreeToAll = false): 
   const unanswered = (row: Row) => row.d === null || (row.d === 'own' && !row.r.trim())
   const stays = (i: number) => !sent.has(i) || unanswered(list[i]!)
   const keep = list.map((_, i) => i).filter(stays)
+  // A sent row that stays gets an empty field; the text it held went out.
+  await renewFields($, keep.filter(i => sent.has(i) && !!list[i]!.r.trim()).map(i => list[i]!.p.label))
   await update($, rows, () => keep.map(i => (sent.has(i) ? { ...list[i]!, r: '' } : list[i]!)))
   await update($, sentRemarks, old => {
     const remembered = { ...old }
@@ -643,6 +668,8 @@ type RowView = Elements & {
   sent: Record<string, string>
   showFull: (i: number) => boolean
   isStale: (p: Proposal) => boolean
+  // The key of row `i`'s remark field (see `fieldKey`).
+  field: (i: number) => string
   setRemark: (i: number, text: string) => Promise<void>
   keepAndSend: (i: number, text: string) => Promise<void>
   choose: (i: number, decision: Exclude<Decision, null>, p: Proposal) => Promise<unknown>
@@ -667,6 +694,8 @@ const rowView = async (
   const current = withDrafts(stored)
   const sent = await read($, sentRemarks)
   const beingEdited = await read($, editing)
+  const rounds = await read($, fieldRounds)
+  const field = (i: number) => fieldKey(prefix, stored[i]?.p.label ?? `${i}`, rounds)
   // The line shows the last committed text; while the field is edited it is struck through:
   // visibly stale, until the next action updates it.
   const showFull = (i: number) => (stored[i]?.r.trim().length ?? 0) > LONG_REMARK
@@ -679,14 +708,14 @@ const rowView = async (
     if (!p) {
       return
     }
-    const field = `${prefix}remark-${i}`
+    const typedIn = field(i)
     // Typed in another field first: that is another action, the other field is committed.
     // Works also where the app does not report focus moves to the mod.
-    if (lastField !== undefined && lastField !== field) {
+    if (lastField !== undefined && lastField !== typedIn) {
       await commitDrafts($)
     }
     drafts.set(rowKey(p), text)
-    lastField = field
+    lastField = typedIn
     if (showFull(i) && !beingEdited.includes(rowKey(p))) {
       await update($, editing, old => [...old, rowKey(p)])
     }
@@ -740,7 +769,7 @@ const rowView = async (
       columns - (roomy ? 1 : 0) - (labelWidth + 1) - [...buttons, t('send')].reduce((sum, b) => sum + buttonWidth(b), 0) - 1,
     )
   return {
-    Box, Button, Text, Input, t, prefix, stored, current, sent, showFull, isStale,
+    Box, Button, Text, Input, t, prefix, stored, current, sent, showFull, isStale, field,
     Select: menus ? els.Select : undefined, setRemark, keepAndSend, choose, setChoice, roomy, labelText, labelWidth, fieldWidth, remarkAsText,
     // The same places as a menu: mobile draws no field, and a terminal chat box takes no keys.
     writable: menus,
@@ -772,7 +801,7 @@ const remarkField = (v: RowView, i: number, placeholder: string, buttons: string
     Input && (
       <Box key={`${k}field-${i}`} flexGrow={1} minWidth={20} width={v.fieldWidth(buttons)}>
         <Input
-          key={`${k}remark-${i}`}
+          key={v.field(i)}
           placeholder={placeholder}
           value={v.current[i]?.r ?? ''}
           submitLabel={v.t('send')}
@@ -1149,6 +1178,8 @@ export const register: Register = (on, options) => {
       const languageSentence = await setLanguage($, languageCode(languageInput), translationInput)
       const [before, hidden] = await Promise.all([read($, rows), read($, hiddenLabels)])
       const { rows: keep, added, updated, removed, skipped } = mergeProposals(before, incoming, toRemove, hidden)
+      // An updated proposal starts without its remark: its field too.
+      await renewFields($, updated)
       await update($, rows, () => keep)
 
       const sentence = (head: string, labels: string[]) => (labels.length > 0 ? `${head}: ${labels.join(', ')}.` : '')

@@ -30,6 +30,13 @@ The `plugin-authoring` skill in Claude Code has the mod API for your version. Th
   keystroke redraws the field: the cursor stays where it was, but the desktop app scrolls the
   field back to the start of its text, so a remark wider than the field is typed out of sight. A
   test with short text does not show this.
+- An `Input` keeps what the user typed until it is drawn with another `value`. A field that was
+  typed in is drawn with `''` throughout (the text is in `drafts`), so emptying the remark in state
+  does not empty the field on screen. To empty it, the field gets a new key: `fieldKey` is the
+  label plus a round (`remark-T1`, then `remark-T1~1`), raised by `renewFields` when a remark went
+  out and the row stays, and when a proposal is updated. The label, not the place: a row that
+  moves up when one above it leaves would otherwise take over that row's field and its text. In
+  tests, address a field by that key.
 - Tool arguments sit flat in `e` (`e.proposals`); in tests `$.tool.call({ tool, proposals })`.
 - Whether the user can see the bar is `visibility`: the app asked this mod itself to draw its bar
   or a chat box (`drawnOn`) on a surface that `$.session.surfaces()` lists now, or, with nothing

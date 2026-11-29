@@ -21,6 +21,7 @@ declare module 'claude-code' {
       editing: string[]
       answered: Record<string, string>
       answeredRemarks: Record<string, string>
+      fieldRounds: Record<string, number>
       texts: Record<string, string>
     }
   }

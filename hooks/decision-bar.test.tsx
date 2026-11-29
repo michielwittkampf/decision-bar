@@ -143,8 +143,8 @@ test('"Send all" sends decisions and remarks; undecided rows stay', async ($, on
   const ui = await mount($, { ...BAND, surface: 'desktop' })
   await ui.press({ key: 'agree-0' })
   await ui.press({ key: 'disagree-1' })
-  await ui.input({ key: 'remark-1', text: 'rather purple', kind: 'change' })
-  await ui.input({ key: 'remark-2', text: 'why four?', kind: 'change' })
+  await ui.input({ key: 'remark-T2', text: 'rather purple', kind: 'change' })
+  await ui.input({ key: 'remark-T3', text: 'why four?', kind: 'change' })
   await ui.redraw()
   await ui.press({ key: 'send-all' })
 
@@ -164,9 +164,9 @@ test('sending one row: only that row goes, the rest keeps its choice and remark'
   await $.tool.call({ tool: TOOL, ...EN, proposals: PROPOSALS })
   const ui = await mount($, { ...BAND, surface: 'desktop' })
   await ui.press({ key: 'agree-2' })
-  await ui.input({ key: 'remark-2', text: 'with felt pads', kind: 'change' })
+  await ui.input({ key: 'remark-T3', text: 'with felt pads', kind: 'change' })
   await ui.press({ key: 'disagree-1' })
-  await ui.input({ key: 'remark-1', text: 'too bright' })
+  await ui.input({ key: 'remark-T2', text: 'too bright' })
   expect(sent).toEqual(['T2 disagree: orange penguin\n↳ Remark: too bright'])
 
   await ui.redraw()
@@ -182,12 +182,14 @@ test('a remark without a decision on one row: the row stays open', async ($, on)
 
   await $.tool.call({ tool: TOOL, ...EN, proposals: PROPOSALS })
   const ui = await mount($, { ...BAND, surface: 'desktop' })
-  await ui.input({ key: 'remark-0', text: 'why tea?' })
+  await ui.input({ key: 'remark-T1', text: 'why tea?' })
   expect(sent).toEqual(['T1 (no decision yet)\n↳ Remark: why tea?'])
 
   await ui.redraw()
   expect(await ui.find({ type: 'Text', text: /^T1$/ })).toBeDefined()
-  expect((await ui.find({ key: 'remark-0' }))?.text ?? '').toBe('')
+  // The field is a new one, and empty: what it held went out.
+  expect(await ui.find({ key: 'remark-T1' })).toBeUndefined()
+  expect((await ui.find({ key: 'remark-T1~1' }))?.text ?? '').toBe('')
 })
 
 test('one row without a decision and without a remark sends nothing', async ($, on) => {
@@ -195,7 +197,7 @@ test('one row without a decision and without a remark sends nothing', async ($, 
 
   await $.tool.call({ tool: TOOL, ...EN, proposals: PROPOSALS })
   const ui = await mount($, { ...BAND, surface: 'desktop' })
-  await ui.input({ key: 'remark-0', text: '' })
+  await ui.input({ key: 'remark-T1', text: '' })
   expect(sent).toEqual([])
 })
 
@@ -205,7 +207,7 @@ test('"Agree to all" agrees to everything, with the remarks', async ($, on) => {
   await $.tool.call({ tool: TOOL, ...EN, proposals: PROPOSALS })
   const ui = await mount($, { ...BAND, surface: 'desktop' })
   await ui.press({ key: 'disagree-1' })
-  await ui.input({ key: 'remark-2', text: 'with felt pads', kind: 'change' })
+  await ui.input({ key: 'remark-T3', text: 'with felt pads', kind: 'change' })
   await ui.press({ key: 'agree-all' })
   expect(sent).toEqual([
     'T1 agree: tea on Tuesday\n\nT2 agree: orange penguin\n\nT3 agree: four legs\n↳ Remark: with felt pads',
@@ -351,21 +353,44 @@ test('a remark without a decision: confirmation in the row, and not sent twice',
 
   await $.tool.call({ tool: TOOL, ...EN, proposals: PROPOSALS })
   const ui = await mount($, { ...BAND, surface: 'desktop' })
-  await ui.input({ key: 'remark-2', text: 'sdfsfaaaa' })
+  await ui.input({ key: 'remark-T3', text: 'sdfsfaaaa' })
   await ui.redraw()
   expect(await ui.find({ type: 'Text', text: /remark sent/ })).toBeDefined()
+  // A new, empty field in its place.
+  expect((await ui.find({ key: 'remark-T3~1' }))?.text ?? '').toBe('')
 
-  // Sending the same text again (the field still showed it): nothing.
-  await ui.input({ key: 'remark-2', text: 'sdfsfaaaa' })
-  await ui.input({ key: 'remark-2', text: 'sdfsfaaaa' })
+  // The same text typed again: nothing goes out, and the field empties again.
+  await ui.input({ key: 'remark-T3~1', text: 'sdfsfaaaa' })
   expect(sent).toEqual(['T3 (no decision yet)\n↳ Remark: sdfsfaaaa'])
+  await ui.redraw()
+  expect((await ui.find({ key: 'remark-T3~2' }))?.text ?? '').toBe('')
 
   // Another remark does go, and the confirmation disappears while typing.
-  await ui.input({ key: 'remark-2', text: 'something else', kind: 'change' })
+  await ui.input({ key: 'remark-T3~2', text: 'something else', kind: 'change' })
   await ui.redraw()
   expect(await ui.find({ type: 'Text', text: /remark sent/ })).toBeUndefined()
-  await ui.input({ key: 'remark-2', text: 'something else' })
+  await ui.input({ key: 'remark-T3~2', text: 'something else' })
   expect(sent.at(-1)).toBe('T3 (no decision yet)\n↳ Remark: something else')
+})
+
+test('after Send all a row that moves up does not take over the field of the row that left', async ($, on) => {
+  const sent = setup(on)
+
+  await $.tool.call({ tool: TOOL, ...EN, proposals: PROPOSALS })
+  const ui = await mount($, { ...BAND, surface: 'desktop' })
+  await ui.press({ key: 'agree-0' })
+  await ui.input({ key: 'remark-T1', text: 'with milk', kind: 'change' })
+  await ui.input({ key: 'remark-T2', text: 'why orange?', kind: 'change' })
+  await ui.press({ key: 'send-all' })
+  expect(sent).toEqual(['T1 agree: tea on Tuesday\n↳ Remark: with milk\n\nT2 (no decision yet)\n↳ Remark: why orange?'])
+
+  // T1 left; T2 is the first row now, with a field of its own that is empty.
+  await ui.redraw()
+  expect(await ui.find({ key: 'remark-T1' })).toBeUndefined()
+  expect(await ui.find({ key: 'remark-T2' })).toBeUndefined()
+  expect((await ui.find({ key: 'remark-T2~1' }))?.text ?? '').toBe('')
+  // T3 sent nothing: its field is the same one.
+  expect(await ui.find({ key: 'remark-T3' })).toBeDefined()
 })
 
 test('a decision after an earlier remark is sent normally', async ($, on) => {
@@ -373,9 +398,9 @@ test('a decision after an earlier remark is sent normally', async ($, on) => {
 
   await $.tool.call({ tool: TOOL, ...EN, proposals: PROPOSALS })
   const ui = await mount($, { ...BAND, surface: 'desktop' })
-  await ui.input({ key: 'remark-0', text: 'hmm' })
+  await ui.input({ key: 'remark-T1', text: 'hmm' })
   await ui.press({ key: 'agree-0' })
-  await ui.input({ key: 'remark-0', text: 'hmm' })
+  await ui.input({ key: 'remark-T1~1', text: 'hmm' })
   expect(sent).toEqual(['T1 (no decision yet)\n↳ Remark: hmm', 'T1 agree: tea on Tuesday\n↳ Remark: hmm'])
 })
 
@@ -385,7 +410,7 @@ test('after Hide: a row with Restore brings everything back, with choices and re
   await $.tool.call({ tool: TOOL, ...EN, proposals: PROPOSALS })
   const ui = await mount($, { ...BAND, surface: 'desktop' })
   await ui.press({ key: 'agree-1' })
-  await ui.input({ key: 'remark-2', text: 'with felt pads', kind: 'change' })
+  await ui.input({ key: 'remark-T3', text: 'with felt pads', kind: 'change' })
   await ui.press({ key: 'hide' })
   await ui.redraw()
   expect(await ui.find({ type: 'Text', text: /3 decisions hidden/ })).toBeDefined()
@@ -501,9 +526,9 @@ test('the send button with an empty field passed still sends the typed remark', 
 
   await $.tool.call({ tool: TOOL, ...EN, proposals: PROPOSALS })
   const ui = await mount($, { ...BAND, surface: 'desktop' })
-  await ui.input({ key: 'remark-1', text: 'discuss first', kind: 'change' })
+  await ui.input({ key: 'remark-T2', text: 'discuss first', kind: 'change' })
   // As the app may do on a click on the button: Enter with an empty field.
-  await ui.input({ key: 'remark-1', text: '' })
+  await ui.input({ key: 'remark-T2', text: '' })
   expect(sent).toEqual(['T2 (no decision yet)\n↳ Remark: discuss first'])
 })
 
@@ -514,11 +539,11 @@ test('a long remark is shown in full below the field', async ($, on) => {
   const ui = await mount($, { ...BAND, surface: 'desktop' })
   const long = 'this is a fairly long remark that does not fit in one narrow field and belongs below it'
   // The line shows the committed text: after another action, here a choice.
-  await ui.input({ key: 'remark-0', text: long, kind: 'change' })
+  await ui.input({ key: 'remark-T1', text: long, kind: 'change' })
   await ui.press({ key: 'agree-1' })
   await ui.redraw()
   expect(await ui.find({ type: 'Text', text: long })).toBeDefined()
-  await ui.input({ key: 'remark-0', text: 'short', kind: 'change' })
+  await ui.input({ key: 'remark-T1', text: 'short', kind: 'change' })
   await ui.press({ key: 'agree-1' })
   await ui.redraw()
   expect(await ui.find({ type: 'Text', text: long })).toBeUndefined()
@@ -531,7 +556,7 @@ test('collapsing shows a summary; expanding brings the rows back', async ($, on)
   await $.tool.call({ tool: TOOL, ...EN, proposals: PROPOSALS })
   const ui = await mount($, { ...BAND, surface: 'desktop' })
   await ui.press({ key: 'agree-0' })
-  await ui.input({ key: 'remark-2', text: 'with felt pads', kind: 'change' })
+  await ui.input({ key: 'remark-T3', text: 'with felt pads', kind: 'change' })
   await ui.press({ key: 'toggle' })
   await ui.redraw()
   expect(await ui.find({ key: 'agree-0' })).toBeUndefined()
@@ -613,8 +638,8 @@ test('the heading counts open and chosen apart; the mini summary counts remarks'
   expect(await ui.find({ type: 'Text', text: '3 open' })).toBeDefined()
 
   await ui.press({ key: 'agree-0' })
-  await ui.input({ key: 'remark-1', text: 'rather purple', kind: 'change' })
-  await ui.input({ key: 'remark-2', text: 'why four?', kind: 'change' })
+  await ui.input({ key: 'remark-T2', text: 'rather purple', kind: 'change' })
+  await ui.input({ key: 'remark-T3', text: 'why four?', kind: 'change' })
   await ui.redraw()
   expect(await ui.find({ type: 'Text', text: `2 open${S}1 chosen` })).toBeDefined()
 
@@ -686,7 +711,7 @@ test('a translation once supplied is kept, also after switching language', async
   expect((await ui.find({ key: 'hide' }))?.text).toContain('Verberg')
   // The messages that go back are in the bar's language too.
   await ui.press({ key: 'disagree-1' })
-  await ui.input({ key: 'remark-1', text: 'liever paars' })
+  await ui.input({ key: 'remark-T2', text: 'liever paars' })
   expect(sent.at(-1)).toBe('T2 niet akkoord: orange penguin\n↳ Opmerking: liever paars')
 })
 
@@ -696,13 +721,13 @@ test('a call with only a language switches it and leaves rows, choices and remar
   await $.tool.call({ tool: TOOL, language: 'nl', translation: NL, proposals: PROPOSALS })
   const ui = await mount($, { ...BAND, surface: 'desktop' })
   await ui.press({ key: 'agree-0' })
-  await ui.input({ key: 'remark-1', text: 'rather purple', kind: 'change' })
+  await ui.input({ key: 'remark-T2', text: 'rather purple', kind: 'change' })
 
   const res = await $.tool.call({ tool: TOOL, ...EN })
   expect(String(res.result)).toContain('Now open in the bar: T1, T2, T3')
   await ui.redraw()
   expect((await ui.find({ key: 'agree-0' }))?.text).toContain('● agree')
-  expect((await ui.find({ key: 'remark-1' }))?.text).toContain('rather purple')
+  expect((await ui.find({ key: 'remark-T2' }))?.text).toContain('rather purple')
 })
 
 test('with one row the bottom buttons say Send and Agree; with more they stay plural', async ($, on) => {
@@ -726,12 +751,12 @@ test('typed text stays when the bar redraws for another reason', async ($, on) =
 
   await $.tool.call({ tool: TOOL, ...EN, proposals: PROPOSALS })
   const ui = await mount($, { ...BAND, surface: 'desktop' })
-  await ui.input({ key: 'remark-1', text: 'half typed', kind: 'change' })
+  await ui.input({ key: 'remark-T2', text: 'half typed', kind: 'change' })
   // Meanwhile Claude puts a new decision in the bar; then a choice on another row.
   await $.tool.call({ tool: TOOL, ...EN, proposals: [{ label: 'T4', text: 'a fourth' }] })
   await ui.press({ key: 'agree-0' })
   await ui.redraw()
-  expect((await ui.find({ key: 'remark-1' }))?.text).toContain('half typed')
+  expect((await ui.find({ key: 'remark-T2' }))?.text).toContain('half typed')
   await ui.press({ key: 'send-all' })
   expect(sent.at(-1)).toContain('T2 (no decision yet)\n↳ Remark: half typed')
 })
@@ -742,13 +767,13 @@ test('the full text is struck through while typing and comes back updated on ano
   await $.tool.call({ tool: TOOL, ...EN, proposals: PROPOSALS })
   const ui = await mount($, { ...BAND, surface: 'desktop' })
   const first = 'a first long remark that does not fit in the narrow field'
-  await ui.input({ key: 'remark-0', text: first, kind: 'change' })
+  await ui.input({ key: 'remark-T1', text: first, kind: 'change' })
   await ui.press({ key: 'agree-1' })
   await ui.redraw()
   expect(await ui.find({ type: 'Text', text: first })).toBeDefined()
 
   const later = `${first}, with a bit more`
-  await ui.input({ key: 'remark-0', text: later, kind: 'change' })
+  await ui.input({ key: 'remark-T1', text: later, kind: 'change' })
   await ui.redraw()
   // While typing: the old text struck through, the new one not yet.
   expect(await ui.find({ type: 'Text', text: first })).toBeDefined()
@@ -765,8 +790,8 @@ test('typing in another field commits the previous one: its full text is updated
   await $.tool.call({ tool: TOOL, ...EN, proposals: PROPOSALS })
   const ui = await mount($, { ...BAND, surface: 'desktop' })
   const long = 'a long remark that does not fit in the narrow field, for row one'
-  await ui.input({ key: 'remark-0', text: long, kind: 'change' })
-  await ui.input({ key: 'remark-1', text: 'k', kind: 'change' })
+  await ui.input({ key: 'remark-T1', text: long, kind: 'change' })
+  await ui.input({ key: 'remark-T2', text: 'k', kind: 'change' })
   await ui.redraw()
   expect(await ui.find({ type: 'Text', text: long })).toBeDefined()
 })
@@ -788,10 +813,10 @@ test('every message from the bar ends with a line break, so queued answers get a
   await $.tool.call({ tool: TOOL, ...EN, proposals: PROPOSALS })
   const ui = await mount($, { ...BAND, surface: 'desktop' })
   await ui.press({ key: 'agree-0' })
-  await ui.input({ key: 'remark-0', text: '' })
+  await ui.input({ key: 'remark-T1', text: '' })
   // The sent row left the bar, so T2 is now the first row.
   await ui.press({ key: 'disagree-0' })
-  await ui.input({ key: 'remark-0', text: '' })
+  await ui.input({ key: 'remark-T2', text: '' })
   expect(raw).toEqual(['T1 agree: tea on Tuesday\n', 'T2 disagree: orange penguin\n'])
 })
 
@@ -851,7 +876,7 @@ test('the chat box sends only its own decisions, and then shows the sent answers
   const row = await mount($, box)
   await row.press({ key: 'chat-call-1-agree-0' })
   await row.press({ key: 'chat-call-1-disagree-1' })
-  await row.input({ key: 'chat-call-1-remark-1', text: 'rather purple', kind: 'change' })
+  await row.input({ key: 'chat-call-1-remark-T2', text: 'rather purple', kind: 'change' })
   await row.press({ key: 'chat-call-1-send-box' })
   expect(sent.at(-1)).toBe('T1 agree: tea on Tuesday\n\nT2 disagree: orange penguin\n↳ Remark: rather purple')
 
@@ -941,13 +966,13 @@ test('in the terminal a chat box shows the remark as text, without a field; the 
 
   await $.tool.call({ tool: TOOL, ...EN, proposals: PROPOSALS.slice(0, 2) })
   const bar = await mount($, { ...BAND, surface: 'terminal' })
-  await bar.input({ key: 'remark-1', text: 'rather purple', kind: 'change' })
+  await bar.input({ key: 'remark-T2', text: 'rather purple', kind: 'change' })
   await bar.press({ key: 'agree-0' })
   const terminal = await mount($, { ...chatRow(PROPOSALS.slice(0, 2)), surface: 'terminal' })
-  expect(await terminal.find({ key: 'chat-call-1-remark-1' })).toBeUndefined()
+  expect(await terminal.find({ key: 'chat-call-1-remark-T2' })).toBeUndefined()
   expect(await terminal.find({ type: 'Text', text: '✎ rather purple' })).toBeDefined()
   const desktop = await mount($, { ...chatRow(PROPOSALS.slice(0, 2)), surface: 'desktop' })
-  expect(await desktop.find({ key: 'chat-call-1-remark-1' })).toBeDefined()
+  expect(await desktop.find({ key: 'chat-call-1-remark-T2' })).toBeDefined()
   expect(await desktop.find({ type: 'Text', text: '✎ rather purple' })).toBeUndefined()
 })
 
@@ -1088,7 +1113,7 @@ test('a changed proposal also drops the remark written for the old text', async 
 
   await $.tool.call({ tool: TOOL, ...EN, proposals: PROPOSALS })
   const ui = await mount($, { ...BAND, surface: 'desktop' })
-  await ui.input({ key: 'remark-1', text: 'yes, orange', kind: 'change' })
+  await ui.input({ key: 'remark-T2', text: 'yes, orange', kind: 'change' })
   await ui.press({ key: 'agree-0' })
   await $.tool.call({ tool: TOOL, ...EN, proposals: [{ label: 'T2', text: 'purple penguin' }] })
   await ui.redraw()
@@ -1208,7 +1233,7 @@ test('two answers replace agree and disagree as buttons; the chosen one is sent 
   expect((await ui.find({ key: 'answer-1-1' }))?.text).toContain('○')
 
   await ui.press({ key: 'answer-1-0' })
-  await ui.input({ key: 'remark-1', text: 'after lunch' })
+  await ui.input({ key: 'remark-R2', text: 'after lunch' })
   expect(sent).toEqual(['R2 → Yes: Run the tests?\n↳ Remark: after lunch'])
   await ui.redraw()
   expect(await ui.find({ key: 'answer-1-0' })).toBeUndefined()
@@ -1264,7 +1289,7 @@ test('"Agree to all" sends only the rows agree answers; rows with their own answ
   const ui = await mount($, { ...BAND, surface: 'desktop' })
   // A chosen answer and a remark on the other row do not go along.
   await ui.press({ key: 'answer-1-0' })
-  await ui.input({ key: 'remark-1', text: 'quickly', kind: 'change' })
+  await ui.input({ key: 'remark-R2', text: 'quickly', kind: 'change' })
   // One row agree can answer: the singular label.
   expect((await ui.find({ key: 'agree-all' }))?.text).not.toContain('all')
   await ui.press({ key: 'agree-all' })
@@ -1341,7 +1366,7 @@ test('other answers for the same proposal start over: no old choice or remark co
 
   await $.tool.call({ tool: TOOL, ...EN, proposals: [TESTS] })
   const ui = await mount($, { ...BAND, surface: 'desktop' })
-  await ui.input({ key: 'remark-0', text: 'why now?' })
+  await ui.input({ key: 'remark-R2', text: 'why now?' })
   expect(sent).toEqual(['R2 (no decision yet)\n↳ Remark: why now?'])
   await ui.redraw()
   expect(await ui.find({ type: 'Text', text: /remark sent/ })).toBeDefined()
@@ -1349,8 +1374,10 @@ test('other answers for the same proposal start over: no old choice or remark co
   await $.tool.call({ tool: TOOL, ...EN, proposals: [{ ...TESTS, options: ['Yes', 'No'] }] })
   await ui.redraw()
   expect(await ui.find({ type: 'Text', text: /remark sent/ })).toBeUndefined()
+  // Emptied once by sending, once by the new proposal.
+  expect(await ui.find({ key: 'remark-R2~1' })).toBeUndefined()
   // The same remark again is a new remark on a new proposal: it goes out.
-  await ui.input({ key: 'remark-0', text: 'why now?' })
+  await ui.input({ key: 'remark-R2~2', text: 'why now?' })
   expect(sent.at(-1)).toBe('R2 (no decision yet)\n↳ Remark: why now?')
 })
 
@@ -1376,7 +1403,7 @@ test('in the terminal a row with its own answers lays out like the others', asyn
   const ui = await mount($, { ...BAND, surface: 'terminal' })
   expect((await ui.find({ key: 'answer-1-0' }))?.text).toContain('Yes')
   expect(await ui.find({ key: 'answers-2' })).toBeDefined()
-  expect(await ui.find({ key: 'remark-2' })).toBeDefined()
+  expect(await ui.find({ key: 'remark-R1' })).toBeDefined()
 
   // A chat row in the terminal takes no keys: three answers stay buttons there.
   const row = await mount($, {
@@ -1620,21 +1647,21 @@ test('the circle before the field makes the remark the answer: the field asks fo
   await $.tool.call({ tool: TOOL, ...EN, proposals: PROPOSALS })
   const ui = await mount($, { ...BAND, surface: 'desktop' })
   expect((await ui.find({ key: 'own-0' }))?.text).toBe('○')
-  expect((await ui.find({ key: 'remark-0' }))?.props.placeholder).toBe('remark (optional)')
+  expect((await ui.find({ key: 'remark-T1' }))?.props.placeholder).toBe('remark (optional)')
 
   await ui.press({ key: 'own-0' })
   await ui.redraw()
   expect((await ui.find({ key: 'own-0' }))?.text).toBe('●')
-  expect((await ui.find({ key: 'remark-0' }))?.props.placeholder).toBe('answer')
+  expect((await ui.find({ key: 'remark-T1' }))?.props.placeholder).toBe('answer')
 
   // Another choice: a remark again.
   await ui.press({ key: 'agree-0' })
   await ui.redraw()
   expect((await ui.find({ key: 'own-0' }))?.text).toBe('○')
-  expect((await ui.find({ key: 'remark-0' }))?.props.placeholder).toBe('remark (optional)')
+  expect((await ui.find({ key: 'remark-T1' }))?.props.placeholder).toBe('remark (optional)')
 
   await ui.press({ key: 'own-0' })
-  await ui.input({ key: 'remark-0', text: 'coffee on Wednesday' })
+  await ui.input({ key: 'remark-T1', text: 'coffee on Wednesday' })
   expect(sent).toEqual(['T1 → coffee on Wednesday: tea on Tuesday'])
   await ui.redraw()
   expect(await ui.find({ type: 'Text', text: /^T1$/ })).toBeUndefined()
@@ -1646,7 +1673,7 @@ test("the field's circle without an answer sends nothing for that row; it stays 
   await $.tool.call({ tool: TOOL, ...EN, proposals: PROPOSALS })
   const ui = await mount($, { ...BAND, surface: 'desktop' })
   await ui.press({ key: 'own-0' })
-  await ui.input({ key: 'remark-0', text: '' })
+  await ui.input({ key: 'remark-T1', text: '' })
   expect(sent).toEqual([])
 
   await ui.press({ key: 'agree-1' })
@@ -1670,11 +1697,11 @@ test("the field's circle next to two answers of its own, and as the last entry o
 
   await ui.select({ key: 'answers-1', value: 'own' })
   await ui.redraw()
-  expect((await ui.find({ key: 'remark-1' }))?.props.placeholder).toBe('answer')
+  expect((await ui.find({ key: 'remark-R1' }))?.props.placeholder).toBe('answer')
   expect((await ui.find({ key: 'answers-1' }))?.props.value).toBe('own')
 
   await ui.press({ key: 'answer-0-1' })
-  await ui.input({ key: 'remark-1', text: 'Ship on Friday', kind: 'change' })
+  await ui.input({ key: 'remark-R1', text: 'Ship on Friday', kind: 'change' })
   await ui.press({ key: 'send-all' })
   expect(sent).toEqual(['R2 → Later: Run the tests?\n\nR1 → Ship on Friday: Commit the release.'])
 })
@@ -1685,7 +1712,7 @@ test('a written answer counts as chosen, not as a remark; Agree to all leaves it
   await $.tool.call({ tool: TOOL, ...EN, proposals: PROPOSALS.slice(0, 2) })
   const ui = await mount($, { ...BAND, surface: 'desktop' })
   await ui.press({ key: 'own-0' })
-  await ui.input({ key: 'remark-0', text: 'coffee', kind: 'change' })
+  await ui.input({ key: 'remark-T1', text: 'coffee', kind: 'change' })
   await ui.redraw()
   expect(await ui.find({ type: 'Text', text: `1 open${S}1 chosen` })).toBeDefined()
   await ui.press({ key: 'toggle' })
@@ -1704,7 +1731,7 @@ test('the chat box shows a written answer as the answer; mobile offers no circle
   await $.tool.call({ tool: TOOL, ...EN, proposals: PROPOSALS.slice(0, 2) })
   const bar = await mount($, { ...BAND, surface: 'terminal' })
   await bar.press({ key: 'own-1' })
-  await bar.input({ key: 'remark-1', text: 'teal', kind: 'change' })
+  await bar.input({ key: 'remark-T2', text: 'teal', kind: 'change' })
   await bar.press({ key: 'agree-0' })
 
   // The terminal chat box takes no keys: no circle to choose, but the choice made in the bar shows.

@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- After sending, the remark field is empty. A decision that stays in the bar (only a remark went
+  out) used to keep showing the text in the desktop app, though it had gone; with **Send all** a
+  row that moved up could even show the remark of the row that left above it. Each field now
+  belongs to its decision, and a sent remark gives it a new, empty one.
 - `/decisions` is now `/decision-bar:restore` (type `/restore` or `/decision` and pick it). It
   does the same: it brings back what you hid last, and with nothing hidden it has Claude put the
   open decisions back into the bar. Its request to Claude no longer shows in the chat: the command
