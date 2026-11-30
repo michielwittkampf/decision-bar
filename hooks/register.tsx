@@ -357,6 +357,10 @@ const verdictLine = (t: Translate, decided: 'agree' | 'disagree' | { answer: str
         ? t('answerLine', { answer: decided.answer })
         : `(${t('noDecision')})`)
 const remarkLine = (t: Translate, remark: string) => `${INDENT}${t('messageRemark', { remark })}`
+// What the field holds, shown below the row before it is sent, as the line it will be sent as: the
+// answer when the field's circle is chosen, else the remark.
+const previewLine = (t: Translate, d: Decision, text: string) =>
+  d === 'own' ? verdictLine(t, { answer: text }) : remarkLine(t, text)
 
 // One block per proposal: "<label>: <proposal>", what was decided below it, and any remark below
 // that. Empty when there is nothing to report. The proposal is always there, so the message
@@ -828,7 +832,7 @@ const fullRemark = (v: RowView, p: Proposal, i: number) => {
     !v.remarkAsText && (
       <Box key={`${k}full-${i}`} marginLeft={v.labelWidth + 1}>
         <Text key={`${k}full-remark-${i}`} dimColor strikethrough={v.isStale(p)}>
-          {v.stored[i]!.r}
+          {previewLine(v.t, v.stored[i]!.d, v.stored[i]!.r.trim())}
         </Text>
       </Box>
     )
@@ -925,7 +929,7 @@ const decisionRow = (v: RowView, p: Proposal, i: number) => {
         {remarkField(v, i, t(d === 'own' ? 'ownField' : 'remarkField'), choiceWidths(v, p))}
         {v.remarkAsText && r.trim() && (
           <Text key={`${k}remark-text-${i}`} dimColor>
-            {`${d === 'own' ? '→' : '✎'} ${r.trim()}`}
+            {previewLine(v.t, d, r.trim())}
           </Text>
         )}
         {sent[rowKey(p)] !== undefined && !r.trim() && (
@@ -936,7 +940,7 @@ const decisionRow = (v: RowView, p: Proposal, i: number) => {
       </Box>
       {typeof d === 'number' && p.details?.[d] && (
         <Box key={`${k}answer-text-box-${i}`} marginLeft={v.labelWidth + 1}>
-          <Text key={`${k}answer-text-${i}`} dimColor>{`→ ${p.details[d]}`}</Text>
+          <Text key={`${k}answer-text-${i}`} dimColor>{verdictLine(t, { answer: p.details[d] })}</Text>
         </Box>
       )}
       {fullRemark(v, p, i)}

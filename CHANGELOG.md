@@ -24,6 +24,10 @@
   question. The proposal stays in, so the message says what was answered also when the question has
   left Claude's context. The decision's box in the chat shows the same lines once it is sent. In
   another chat language the bar asks Claude once to translate the two new words.
+- What shows below a row before you send uses those same lines: an answer's longer text as
+  `↳ Answer: …` (was `→ …`), a long remark in full as `↳ Remark: …`, and in the terminal's chat box
+  the typed text the same way (was `→` or `✎`). What you see below the row is what will be sent.
+  README screenshots updated.
 - `/decisions` is now `/decision-bar:restore` (type `/restore` or `/decision` and pick it). It
   does the same: it brings back what you hid last, and with nothing hidden it has Claude put the
   open decisions back into the bar. Its request to Claude no longer shows in the chat: the command

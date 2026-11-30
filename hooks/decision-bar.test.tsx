@@ -544,12 +544,26 @@ test('a long remark is shown in full below the field', async ($, on) => {
   await ui.input({ key: 'remark-T1', text: long, kind: 'change' })
   await ui.press({ key: 'agree-1' })
   await ui.redraw()
-  expect(await ui.find({ type: 'Text', text: long })).toBeDefined()
+  // As the line it will be sent as.
+  expect(await ui.find({ type: 'Text', text: `↳ Remark: ${long}` })).toBeDefined()
   await ui.input({ key: 'remark-T1', text: 'short', kind: 'change' })
   await ui.press({ key: 'agree-1' })
   await ui.redraw()
   expect(await ui.find({ type: 'Text', text: long })).toBeUndefined()
   expect(await ui.find({ type: 'Text', text: 'short' })).toBeUndefined()
+})
+
+test('a long written answer is shown in full below the field as the answer it will be sent as', async ($, on) => {
+  setup(on)
+
+  await $.tool.call({ tool: TOOL, ...EN, proposals: PROPOSALS })
+  const ui = await mount($, { ...BAND, surface: 'desktop' })
+  const long = 'coffee on Wednesday, after the meeting with the whole team'
+  await ui.press({ key: 'own-0' })
+  await ui.input({ key: 'remark-T1', text: long, kind: 'change' })
+  await ui.press({ key: 'agree-1' })
+  await ui.redraw()
+  expect(await ui.find({ type: 'Text', text: `↳ Answer: ${long}` })).toBeDefined()
 })
 
 test('collapsing shows a summary; expanding brings the rows back', async ($, on) => {
@@ -972,10 +986,10 @@ test('in the terminal a chat box shows the remark as text, without a field; the 
   await bar.press({ key: 'agree-0' })
   const terminal = await mount($, { ...chatRow(PROPOSALS.slice(0, 2)), surface: 'terminal' })
   expect(await terminal.find({ key: 'chat-call-1-remark-T2' })).toBeUndefined()
-  expect(await terminal.find({ type: 'Text', text: '✎ rather purple' })).toBeDefined()
+  expect(await terminal.find({ type: 'Text', text: '↳ Remark: rather purple' })).toBeDefined()
   const desktop = await mount($, { ...chatRow(PROPOSALS.slice(0, 2)), surface: 'desktop' })
   expect(await desktop.find({ key: 'chat-call-1-remark-T2' })).toBeDefined()
-  expect(await desktop.find({ type: 'Text', text: '✎ rather purple' })).toBeUndefined()
+  expect(await desktop.find({ type: 'Text', text: '↳ Remark: rather purple' })).toBeUndefined()
 })
 
 // Visibility: the bar counts as visible where the app asked this mod itself to draw it (the bar or
@@ -1464,7 +1478,7 @@ test('an answer with a longer text shows it once chosen, and sends it', async ($
 
   await ui.press({ key: 'answer-0-0' })
   await ui.redraw()
-  expect((await ui.find({ key: 'answer-text-box-0' }))?.text).toBe('→ Deploy now and watch the error rate for an hour')
+  expect((await ui.find({ key: 'answer-text-box-0' }))?.text).toBe('↳ Answer: Deploy now and watch the error rate for an hour')
 
   await ui.press({ key: 'send-all' })
   expect(sent).toEqual(['D1: Deploy the fix.\n↳ Answer: Deploy now and watch the error rate for an hour'])
@@ -1506,7 +1520,7 @@ test('in a menu too, the chosen answer shows its longer text; the chat box shows
   })
   await row.select({ key: 'chat-call-1-answers-0', value: '1' })
   await row.redraw()
-  expect((await row.find({ key: 'chat-call-1-answer-text-box-0' }))?.text).toBe('→ Monday, after the stand-up')
+  expect((await row.find({ key: 'chat-call-1-answer-text-box-0' }))?.text).toBe('↳ Answer: Monday, after the stand-up')
   // A longer text equal to its label adds nothing.
   await row.select({ key: 'chat-call-1-answers-0', value: '2' })
   await row.redraw()
@@ -1633,7 +1647,7 @@ test('a duplicate answer lends its text to the first one without; a row with tex
   const ui = await mount($, { ...BAND, surface: 'desktop' })
   await ui.press({ key: 'answer-0-0' })
   await ui.redraw()
-  expect((await ui.find({ key: 'answer-text-box-0' }))?.text).toBe('→ Now, and watch it')
+  expect((await ui.find({ key: 'answer-text-box-0' }))?.text).toBe('↳ Answer: Now, and watch it')
   // Two answers left: buttons, no third.
   expect(await ui.find({ key: 'answer-0-2' })).toBeUndefined()
   await ui.press({ key: 'send-all' })
@@ -1742,7 +1756,7 @@ test('the chat box shows a written answer as the answer; mobile offers no circle
   const terminal = await mount($, { ...chatRow(PROPOSALS.slice(0, 2)), surface: 'terminal' })
   expect(await terminal.find({ key: 'chat-call-1-own-0' })).toBeUndefined()
   expect((await terminal.find({ key: 'chat-call-1-own-1' }))?.text).toBe('●')
-  expect(await terminal.find({ type: 'Text', text: '→ teal' })).toBeDefined()
+  expect(await terminal.find({ type: 'Text', text: '↳ Answer: teal' })).toBeDefined()
 
   const mobile = await mount($, { ...chatRow(PROPOSALS.slice(0, 2)), surface: 'mobile' })
   expect(await mobile.find({ key: 'chat-call-1-own-0' })).toBeUndefined()

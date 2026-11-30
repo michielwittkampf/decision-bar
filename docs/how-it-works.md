@@ -36,7 +36,8 @@ The short version is in [PRIVACY.md](../PRIVACY.md); the details are below.
   bar as with any other answer; without text nothing goes out for it. A decision that stays in the
   bar after sending (only a remark went out) gets an empty field. Label, proposal and answer are the
   ones Claude put in the bar, and an answer is sent exactly as the row shows it (an answer's longer
-  text appears below the row as soon as you choose it); each is cut to one plain line of limited
+  text appears below the row as soon as you choose it, as `↳ Answer: …`, the line it will be sent as;
+  a long remark shows in full there as `↳ Remark: …`); each is cut to one plain line of limited
   length, without invisible characters (joiners and direction marks that scripts and emoji need
   stay), and a label cannot start with `/`, `!` or `@`. The words (agree, disagree, Answer, No
   decision yet, Remark) follow the chat language; the block's shape and its signs are fixed.
