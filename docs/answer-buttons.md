@@ -49,6 +49,8 @@ app's own box would have sent. For buttons Claude defines in the bar that argume
 
 - An answer is a label only. The line sent is fixed in shape, not translated:
   `<label> → <answer>: <proposal>`, for example `C13 → Run the tests first: Commit the release.`
+  (Since replaced by a block per decision, `C13: Commit the release.` with `↳ Answer: Run the tests
+  first` below it: see `docs/how-it-works.md`.)
 - The proposal says what the question is about; the answer says what was chosen. Together they
   are the whole message, and all of it is on screen.
 - Little to draw: the buttons replace agree and disagree on the same line.

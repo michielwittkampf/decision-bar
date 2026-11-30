@@ -46,8 +46,8 @@ const NL = {
   closed: 'gesloten',
   chooseAnswer: 'kies een antwoord',
   nothingToSend: 'Niets te versturen: kies een antwoord, of typ een opmerking.',
-  messageDecision: '{label} {decision}: {proposal}',
-  undecided: '{label} (nog geen beslissing)',
+  answerLine: 'Antwoord: {answer}',
+  noDecision: 'Nog geen beslissing',
   messageRemark: 'Opmerking: {remark}',
   commandRestored: '{n} beslissing(en) staan weer boven het invoerveld.',
 }
@@ -149,7 +149,7 @@ test('"Send all" sends decisions and remarks; undecided rows stay', async ($, on
   await ui.press({ key: 'send-all' })
 
   expect(sent).toEqual([
-    'T1 agree: tea on Tuesday\n\nT2 disagree: orange penguin\n↳ Remark: rather purple\n\nT3 (no decision yet)\n↳ Remark: why four?',
+    'T1: tea on Tuesday\n↳ ✓ agree\n\nT2: orange penguin\n↳ ✗ disagree\n↳ Remark: rather purple\n\nT3: four legs\n↳ No decision yet\n↳ Remark: why four?',
   ])
 
   await ui.redraw()
@@ -167,14 +167,14 @@ test('sending one row: only that row goes, the rest keeps its choice and remark'
   await ui.input({ key: 'remark-T3', text: 'with felt pads', kind: 'change' })
   await ui.press({ key: 'disagree-1' })
   await ui.input({ key: 'remark-T2', text: 'too bright' })
-  expect(sent).toEqual(['T2 disagree: orange penguin\n↳ Remark: too bright'])
+  expect(sent).toEqual(['T2: orange penguin\n↳ ✗ disagree\n↳ Remark: too bright'])
 
   await ui.redraw()
   expect(await ui.find({ type: 'Text', text: /^T2$/ })).toBeUndefined()
   expect((await ui.find({ key: 'agree-1' }))?.text).toContain('●')
 
   await ui.press({ key: 'send-all' })
-  expect(sent.at(-1)).toBe('T3 agree: four legs\n↳ Remark: with felt pads')
+  expect(sent.at(-1)).toBe('T3: four legs\n↳ ✓ agree\n↳ Remark: with felt pads')
 })
 
 test('a remark without a decision on one row: the row stays open', async ($, on) => {
@@ -183,7 +183,7 @@ test('a remark without a decision on one row: the row stays open', async ($, on)
   await $.tool.call({ tool: TOOL, ...EN, proposals: PROPOSALS })
   const ui = await mount($, { ...BAND, surface: 'desktop' })
   await ui.input({ key: 'remark-T1', text: 'why tea?' })
-  expect(sent).toEqual(['T1 (no decision yet)\n↳ Remark: why tea?'])
+  expect(sent).toEqual(['T1: tea on Tuesday\n↳ No decision yet\n↳ Remark: why tea?'])
 
   await ui.redraw()
   expect(await ui.find({ type: 'Text', text: /^T1$/ })).toBeDefined()
@@ -210,7 +210,7 @@ test('"Agree to all" agrees to everything, with the remarks', async ($, on) => {
   await ui.input({ key: 'remark-T3', text: 'with felt pads', kind: 'change' })
   await ui.press({ key: 'agree-all' })
   expect(sent).toEqual([
-    'T1 agree: tea on Tuesday\n\nT2 agree: orange penguin\n\nT3 agree: four legs\n↳ Remark: with felt pads',
+    'T1: tea on Tuesday\n↳ ✓ agree\n\nT2: orange penguin\n↳ ✓ agree\n\nT3: four legs\n↳ ✓ agree\n↳ Remark: with felt pads',
   ])
   await ui.redraw()
   expect(await ui.find({ key: 'agree-0' })).toBeUndefined()
@@ -361,7 +361,7 @@ test('a remark without a decision: confirmation in the row, an empty field, and 
 
   // Enter on the empty field: nothing goes out.
   await ui.input({ key: 'remark-T3~1', text: '' })
-  expect(sent).toEqual(['T3 (no decision yet)\n↳ Remark: yo'])
+  expect(sent).toEqual(['T3: four legs\n↳ No decision yet\n↳ Remark: yo'])
 
   // Typed again, letter by letter: the confirmation goes while typing, and the remark goes out again.
   await ui.input({ key: 'remark-T3~1', text: 'y', kind: 'change' })
@@ -369,7 +369,7 @@ test('a remark without a decision: confirmation in the row, an empty field, and 
   expect(await ui.find({ type: 'Text', text: /remark sent/ })).toBeUndefined()
   await ui.input({ key: 'remark-T3~1', text: 'yo', kind: 'change' })
   await ui.input({ key: 'remark-T3~1', text: 'yo' })
-  expect(sent).toEqual(['T3 (no decision yet)\n↳ Remark: yo', 'T3 (no decision yet)\n↳ Remark: yo'])
+  expect(sent).toEqual(['T3: four legs\n↳ No decision yet\n↳ Remark: yo', 'T3: four legs\n↳ No decision yet\n↳ Remark: yo'])
   await ui.redraw()
   expect(await ui.find({ type: 'Text', text: /remark sent/ })).toBeDefined()
   expect((await ui.find({ key: 'remark-T3~2' }))?.text ?? '').toBe('')
@@ -384,7 +384,7 @@ test('after Send all a row that moves up does not take over the field of the row
   await ui.input({ key: 'remark-T1', text: 'with milk', kind: 'change' })
   await ui.input({ key: 'remark-T2', text: 'why orange?', kind: 'change' })
   await ui.press({ key: 'send-all' })
-  expect(sent).toEqual(['T1 agree: tea on Tuesday\n↳ Remark: with milk\n\nT2 (no decision yet)\n↳ Remark: why orange?'])
+  expect(sent).toEqual(['T1: tea on Tuesday\n↳ ✓ agree\n↳ Remark: with milk\n\nT2: orange penguin\n↳ No decision yet\n↳ Remark: why orange?'])
 
   // T1 left; T2 is the first row now, with a field of its own that is empty.
   await ui.redraw()
@@ -403,7 +403,7 @@ test('a decision after an earlier remark is sent normally', async ($, on) => {
   await ui.input({ key: 'remark-T1', text: 'hmm' })
   await ui.press({ key: 'agree-0' })
   await ui.input({ key: 'remark-T1~1', text: 'hmm' })
-  expect(sent).toEqual(['T1 (no decision yet)\n↳ Remark: hmm', 'T1 agree: tea on Tuesday\n↳ Remark: hmm'])
+  expect(sent).toEqual(['T1: tea on Tuesday\n↳ No decision yet\n↳ Remark: hmm', 'T1: tea on Tuesday\n↳ ✓ agree\n↳ Remark: hmm'])
 })
 
 test('after Hide: a row with Restore brings everything back, with choices and remarks', async ($, on) => {
@@ -531,7 +531,7 @@ test('the send button with an empty field passed still sends the typed remark', 
   await ui.input({ key: 'remark-T2', text: 'discuss first', kind: 'change' })
   // As the app may do on a click on the button: Enter with an empty field.
   await ui.input({ key: 'remark-T2', text: '' })
-  expect(sent).toEqual(['T2 (no decision yet)\n↳ Remark: discuss first'])
+  expect(sent).toEqual(['T2: orange penguin\n↳ No decision yet\n↳ Remark: discuss first'])
 })
 
 test('a long remark is shown in full below the field', async ($, on) => {
@@ -566,7 +566,7 @@ test('collapsing shows a summary; expanding brings the rows back', async ($, on)
 
   // Collapsed you can still send everything.
   await ui.press({ key: 'send-all' })
-  expect(sent.at(-1)).toBe('T1 agree: tea on Tuesday\n\nT3 (no decision yet)\n↳ Remark: with felt pads')
+  expect(sent.at(-1)).toBe('T1: tea on Tuesday\n↳ ✓ agree\n\nT3: four legs\n↳ No decision yet\n↳ Remark: with felt pads')
 
   await ui.press({ key: 'toggle' })
   await ui.redraw()
@@ -714,7 +714,7 @@ test('a translation once supplied is kept, also after switching language', async
   // The messages that go back are in the bar's language too.
   await ui.press({ key: 'disagree-1' })
   await ui.input({ key: 'remark-T2', text: 'liever paars' })
-  expect(sent.at(-1)).toBe('T2 niet akkoord: orange penguin\n↳ Opmerking: liever paars')
+  expect(sent.at(-1)).toBe('T2: orange penguin\n↳ ✗ niet akkoord\n↳ Opmerking: liever paars')
 })
 
 test('a call with only a language switches it and leaves rows, choices and remarks', async ($, on) => {
@@ -760,7 +760,7 @@ test('typed text stays when the bar redraws for another reason', async ($, on) =
   await ui.redraw()
   expect((await ui.find({ key: 'remark-T2' }))?.text).toContain('half typed')
   await ui.press({ key: 'send-all' })
-  expect(sent.at(-1)).toContain('T2 (no decision yet)\n↳ Remark: half typed')
+  expect(sent.at(-1)).toContain('T2: orange penguin\n↳ No decision yet\n↳ Remark: half typed')
 })
 
 test('the full text is struck through while typing and comes back updated on another action', async ($, on) => {
@@ -819,7 +819,7 @@ test('every message from the bar ends with a line break, so queued answers get a
   // The sent row left the bar, so T2 is now the first row.
   await ui.press({ key: 'disagree-0' })
   await ui.input({ key: 'remark-T2', text: '' })
-  expect(raw).toEqual(['T1 agree: tea on Tuesday\n', 'T2 disagree: orange penguin\n'])
+  expect(raw).toEqual(['T1: tea on Tuesday\n↳ ✓ agree\n', 'T2: orange penguin\n↳ ✗ disagree\n'])
 })
 
 test('no limit on open decisions: twenty rows stay, none dropped', async ($, on) => {
@@ -880,12 +880,12 @@ test('the chat box sends only its own decisions, and then shows the sent answers
   await row.press({ key: 'chat-call-1-disagree-1' })
   await row.input({ key: 'chat-call-1-remark-T2', text: 'rather purple', kind: 'change' })
   await row.press({ key: 'chat-call-1-send-box' })
-  expect(sent.at(-1)).toBe('T1 agree: tea on Tuesday\n\nT2 disagree: orange penguin\n↳ Remark: rather purple')
+  expect(sent.at(-1)).toBe('T1: tea on Tuesday\n↳ ✓ agree\n\nT2: orange penguin\n↳ ✗ disagree\n↳ Remark: rather purple')
 
   await row.redraw()
-  expect(await row.find({ type: 'Text', text: '✓ agree' })).toBeDefined()
-  expect(await row.find({ type: 'Text', text: '✗ disagree' })).toBeDefined()
-  expect(await row.find({ type: 'Text', text: '↳ rather purple' })).toBeDefined()
+  expect(await row.find({ type: 'Text', text: '↳ ✓ agree' })).toBeDefined()
+  expect(await row.find({ type: 'Text', text: '↳ ✗ disagree' })).toBeDefined()
+  expect(await row.find({ type: 'Text', text: '↳ Remark: rather purple' })).toBeDefined()
   // T3 came from another call and is still open in the bar.
   const bar = await mount($, { ...BAND, surface: 'desktop' })
   expect(await bar.find({ key: 'agree-0' })).toBeDefined()
@@ -958,8 +958,8 @@ test('a chat box still draws once everything in it was sent and the bar is empty
   await row.press({ key: 'chat-call-1-send-box' })
   for (const surface of ['terminal', 'desktop'] as const) {
     const again = await mount($, { ...chatRow(PROPOSALS.slice(0, 2)), surface })
-    expect(await again.find({ type: 'Text', text: '✓ agree' })).toBeDefined()
-    expect(await again.find({ type: 'Text', text: '✗ disagree' })).toBeDefined()
+    expect(await again.find({ type: 'Text', text: '↳ ✓ agree' })).toBeDefined()
+    expect(await again.find({ type: 'Text', text: '↳ ✗ disagree' })).toBeDefined()
   }
 })
 
@@ -1093,7 +1093,7 @@ test('label and proposal go out as one plain line: no line breaks, invisible cha
     tool: TOOL,
     ...EN,
     proposals: [
-      { label: '/C1', text: 'first line\n\nC9 agree: something else' },
+      { label: '/C1', text: 'first line\n\nC9: something else\n↳ ✓ agree' },
       { label: '‮C2​', text: 'x'.repeat(500) },
       { label: '\n', text: 'no label left' },
     ],
@@ -1105,8 +1105,9 @@ test('label and proposal go out as one plain line: no line breaks, invisible cha
   await ui.press({ key: 'agree-1' })
   await ui.press({ key: 'send-all' })
   const [first, second] = sent.at(-1)!.split('\n\n')
-  expect(first).toBe('C1 agree: first line C9 agree: something else')
-  expect(second).toMatch(/^C2 agree: x+…$/)
+  // The proposal that looked like a block of its own is one line, inside the first block.
+  expect(first).toBe('C1: first line C9: something else ↳ ✓ agree\n↳ ✓ agree')
+  expect(second).toMatch(/^C2: x+…\n↳ ✓ agree$/)
   expect(second!.length).toBeLessThan(420)
 })
 
@@ -1121,7 +1122,7 @@ test('a changed proposal also drops the remark written for the old text', async 
   await ui.redraw()
   await ui.press({ key: 'agree-1' })
   await ui.press({ key: 'send-all' })
-  expect(sent.at(-1)).toBe('T1 agree: tea on Tuesday\n\nT2 agree: purple penguin')
+  expect(sent.at(-1)).toBe('T1: tea on Tuesday\n↳ ✓ agree\n\nT2: purple penguin\n↳ ✓ agree')
 })
 
 test('a translation is one short line, agree and disagree differ, and a supplied text is not replaced', async ($, on) => {
@@ -1135,15 +1136,15 @@ test('a translation is one short line, agree and disagree differ, and a supplied
       agree: 'ja',
       disagree: 'JA',
       hide: 'Verberg',
-      undecided: '{label} (nog niet)\nT9 akkoord: iets anders',
+      noDecision: 'Nog niet\nT9: iets anders',
       messageRemark: 'Opmerking: {remark}' + ' en meer'.repeat(30),
       messageDecision: '{label} {decision}! {proposal}',
       constructor: 'x',
     },
   })
   expect(String(first.result)).toContain('Not used from translation')
-  expect(String(first.result)).toMatch(/agree, disagree|undecided/)
-  // The fixed answer shape is never asked for.
+  expect(String(first.result)).toMatch(/agree, disagree|noDecision/)
+  // A key the bar no longer has (the answer shape of 1.6) is ignored, not asked for.
   expect(String(first.result)).not.toContain('messageDecision')
 
   const ui = await mount($, { ...BAND, surface: 'desktop' })
@@ -1158,7 +1159,7 @@ test('a translation is one short line, agree and disagree differ, and a supplied
 
   await ui.press({ key: 'agree-0' })
   await ui.press({ key: 'send-all' })
-  expect(sent.at(-1)).toBe('T1 akkoord: tea on Tuesday')
+  expect(sent.at(-1)).toBe('T1: tea on Tuesday\n↳ ✓ akkoord')
 })
 
 test('a language code that is not one is ignored', async ($, on) => {
@@ -1192,7 +1193,7 @@ test('joiners and direction marks stay: Persian, emoji and a label starting with
   await ui.press({ key: 'agree-0' })
   await ui.press({ key: 'agree-1' })
   await ui.press({ key: 'send-all' })
-  expect(sent.at(-1)).toBe('#12 agree: می‌خواهم ‏بله‏\n\nFamily agree: add 👨‍👩‍👧 as an icon')
+  expect(sent.at(-1)).toBe('#12: می‌خواهم ‏بله‏\n↳ ✓ agree\n\nFamily: add 👨‍👩‍👧 as an icon\n↳ ✓ agree')
 })
 
 test('a translation may use joiners and be longer, but not turn text around', async ($, on) => {
@@ -1236,7 +1237,7 @@ test('two answers replace agree and disagree as buttons; the chosen one is sent 
 
   await ui.press({ key: 'answer-1-0' })
   await ui.input({ key: 'remark-R2', text: 'after lunch' })
-  expect(sent).toEqual(['R2 → Yes: Run the tests?\n↳ Remark: after lunch'])
+  expect(sent).toEqual(['R2: Run the tests?\n↳ Answer: Yes\n↳ Remark: after lunch'])
   await ui.redraw()
   expect(await ui.find({ key: 'answer-1-0' })).toBeUndefined()
 })
@@ -1258,7 +1259,7 @@ test('three or more answers are one menu; picking sets the choice, the empty ent
 
   await ui.select({ key: 'answers-0', value: '2' })
   await ui.press({ key: 'send-all' })
-  expect(sent).toEqual(['R1 → Not yet: Commit the release.'])
+  expect(sent).toEqual(['R1: Commit the release.\n↳ Answer: Not yet'])
 })
 
 test('on mobile, without a menu, three answers stay buttons (the chat box; mobile has no band)', async ($, on) => {
@@ -1295,7 +1296,7 @@ test('"Agree to all" sends only the rows agree answers; rows with their own answ
   // One row agree can answer: the singular label.
   expect((await ui.find({ key: 'agree-all' }))?.text).not.toContain('all')
   await ui.press({ key: 'agree-all' })
-  expect(sent).toEqual(['T1 agree: tea on Tuesday'])
+  expect(sent).toEqual(['T1: tea on Tuesday\n↳ ✓ agree'])
   await ui.redraw()
   expect((await ui.find({ key: 'answer-0-0' }))?.text).toContain('●')
   expect(await ui.find({ key: 'agree-all' })).toBeUndefined()
@@ -1319,13 +1320,13 @@ test('answers are two to four plain lines; fewer leaves agree and disagree', asy
   // lines", entry 3 "four", and there is no fifth.
   await ui.select({ key: 'answers-1', value: '2' })
   await ui.press({ key: 'send-all' })
-  expect(sent.at(-1)).toBe('B → three lines: too many')
+  expect(sent.at(-1)).toBe('B: too many\n↳ Answer: three lines')
   // After sending, row 0 is the only one left before B came back; propose B again to pick "four".
   await $.tool.call({ tool: TOOL, ...EN, proposals: [{ label: 'B', text: 'too many', options: ['one', 'two', 'three\nlines', 'four', 'five'] }] })
   await ui.redraw()
   await ui.select({ key: 'answers-1', value: '3' })
   await ui.press({ key: 'send-all' })
-  expect(sent.at(-1)).toBe('B → four: too many')
+  expect(sent.at(-1)).toBe('B: too many\n↳ Answer: four')
 })
 
 test('collapsed, a chosen answer shows as ●', async ($, on) => {
@@ -1358,9 +1359,9 @@ test('the chat box shows the answers, and after sending the chosen one', async (
   })
   await row.press({ key: 'chat-call-1-answer-0-1' })
   await row.press({ key: 'chat-call-1-send-box' })
-  expect(sent.at(-1)).toBe('R2 → Later: Run the tests?')
+  expect(sent.at(-1)).toBe('R2: Run the tests?\n↳ Answer: Later')
   await row.redraw()
-  expect(await row.find({ type: 'Text', text: '→ Later' })).toBeDefined()
+  expect(await row.find({ type: 'Text', text: '↳ Answer: Later' })).toBeDefined()
 })
 
 test('other answers for the same proposal start over: no old choice or remark confirmation', async ($, on) => {
@@ -1369,7 +1370,7 @@ test('other answers for the same proposal start over: no old choice or remark co
   await $.tool.call({ tool: TOOL, ...EN, proposals: [TESTS] })
   const ui = await mount($, { ...BAND, surface: 'desktop' })
   await ui.input({ key: 'remark-R2', text: 'why now?' })
-  expect(sent).toEqual(['R2 (no decision yet)\n↳ Remark: why now?'])
+  expect(sent).toEqual(['R2: Run the tests?\n↳ No decision yet\n↳ Remark: why now?'])
   await ui.redraw()
   expect(await ui.find({ type: 'Text', text: /remark sent/ })).toBeDefined()
 
@@ -1380,7 +1381,7 @@ test('other answers for the same proposal start over: no old choice or remark co
   expect(await ui.find({ key: 'remark-R2~1' })).toBeUndefined()
   // The same remark again is a new remark on a new proposal: it goes out.
   await ui.input({ key: 'remark-R2~2', text: 'why now?' })
-  expect(sent.at(-1)).toBe('R2 (no decision yet)\n↳ Remark: why now?')
+  expect(sent.at(-1)).toBe('R2: Run the tests?\n↳ No decision yet\n↳ Remark: why now?')
 })
 
 test('Hide and Restore keep a chosen answer', async ($, on) => {
@@ -1395,7 +1396,7 @@ test('Hide and Restore keep a chosen answer', async ($, on) => {
   await ui.redraw()
   expect((await ui.find({ key: 'answer-0-1' }))?.text).toContain('●')
   await ui.press({ key: 'send-all' })
-  expect(sent).toEqual(['R2 → Later: Run the tests?'])
+  expect(sent).toEqual(['R2: Run the tests?\n↳ Answer: Later'])
 })
 
 test('in the terminal a row with its own answers lays out like the others', async ($, on) => {
@@ -1437,7 +1438,8 @@ test('Claude is told about answers of its own, and the tool takes them', async (
   } as Parameters<typeof $.prompt.compose>[0])
   const text = composed.sections.map(sec => sec.text).join('\n')
   expect(text).toContain('`options` (optional)')
-  expect(text).toContain('"<label> → <answer>: <proposal>"')
+  expect(text).toContain('"<label>: <proposal>"')
+  expect(text).toContain('"<Answer>: <answer>"')
 })
 
 // Variant B: an answer may carry a longer text, shown below the row once chosen and sent in its
@@ -1465,7 +1467,7 @@ test('an answer with a longer text shows it once chosen, and sends it', async ($
   expect((await ui.find({ key: 'answer-text-box-0' }))?.text).toBe('→ Deploy now and watch the error rate for an hour')
 
   await ui.press({ key: 'send-all' })
-  expect(sent).toEqual(['D1 → Deploy now and watch the error rate for an hour: Deploy the fix.'])
+  expect(sent).toEqual(['D1: Deploy the fix.\n↳ Answer: Deploy now and watch the error rate for an hour'])
 })
 
 test('an answer without a longer text sends its label, and shows no extra line', async ($, on) => {
@@ -1477,7 +1479,7 @@ test('an answer without a longer text sends its label, and shows no extra line',
   await ui.redraw()
   expect(await ui.find({ key: 'answer-text-box-0' })).toBeUndefined()
   await ui.press({ key: 'send-all' })
-  expect(sent).toEqual(['D1 → Tomorrow: Deploy the fix.'])
+  expect(sent).toEqual(['D1: Deploy the fix.\n↳ Answer: Tomorrow'])
 })
 
 test('in a menu too, the chosen answer shows its longer text; the chat box shows what was sent', async ($, on) => {
@@ -1512,9 +1514,9 @@ test('in a menu too, the chosen answer shows its longer text; the chat box shows
 
   await row.select({ key: 'chat-call-1-answers-0', value: '1' })
   await row.press({ key: 'chat-call-1-send-box' })
-  expect(sent.at(-1)).toBe('P1 → Monday, after the stand-up: Plan the release.')
+  expect(sent.at(-1)).toBe('P1: Plan the release.\n↳ Answer: Monday, after the stand-up')
   await row.redraw()
-  expect(await row.find({ type: 'Text', text: '→ Monday, after the stand-up' })).toBeDefined()
+  expect(await row.find({ type: 'Text', text: '↳ Answer: Monday, after the stand-up' })).toBeDefined()
 })
 
 test('a longer text is one plain line of limited length', async ($, on) => {
@@ -1528,7 +1530,7 @@ test('a longer text is one plain line of limited length', async ($, on) => {
   const ui = await mount($, { ...BAND, surface: 'desktop' })
   await ui.press({ key: 'answer-0-0' })
   await ui.press({ key: 'send-all' })
-  const answer = sent[0]!.slice('L → '.length, -': long'.length)
+  const answer = sent[0]!.slice('L: long\n↳ Answer: '.length)
   expect(answer.startsWith('two lines x')).toBe(true)
   expect(answer.endsWith('…')).toBe(true)
   expect([...answer].length).toBe(200)
@@ -1635,7 +1637,7 @@ test('a duplicate answer lends its text to the first one without; a row with tex
   // Two answers left: buttons, no third.
   expect(await ui.find({ key: 'answer-0-2' })).toBeUndefined()
   await ui.press({ key: 'send-all' })
-  expect(sent).toEqual(['D → Now, and watch it: Deploy.'])
+  expect(sent).toEqual(['D: Deploy.\n↳ Answer: Now, and watch it'])
 
   const rowWithTexts: Row = { p: { label: 'X', text: 'x', options: ['A', 'B'], details: ['A long', ''] }, d: 0, r: '' }
   expect(withoutQuestions([rowWithTexts, QUESTION])).toEqual([rowWithTexts])
@@ -1664,7 +1666,7 @@ test('the circle before the field makes the remark the answer: the field asks fo
 
   await ui.press({ key: 'own-0' })
   await ui.input({ key: 'remark-T1', text: 'coffee on Wednesday' })
-  expect(sent).toEqual(['T1 → coffee on Wednesday: tea on Tuesday'])
+  expect(sent).toEqual(['T1: tea on Tuesday\n↳ Answer: coffee on Wednesday'])
   await ui.redraw()
   expect(await ui.find({ type: 'Text', text: /^T1$/ })).toBeUndefined()
 })
@@ -1680,7 +1682,7 @@ test("the field's circle without an answer sends nothing for that row; it stays 
 
   await ui.press({ key: 'agree-1' })
   await ui.press({ key: 'send-all' })
-  expect(sent).toEqual(['T2 agree: orange penguin'])
+  expect(sent).toEqual(['T2: orange penguin\n↳ ✓ agree'])
   await ui.redraw()
   expect(await ui.find({ type: 'Text', text: /^T1$/ })).toBeDefined()
   expect((await ui.find({ key: 'own-0' }))?.text).toBe('●')
@@ -1705,7 +1707,7 @@ test("the field's circle next to two answers of its own, and as the last entry o
   await ui.press({ key: 'answer-0-1' })
   await ui.input({ key: 'remark-R1', text: 'Ship on Friday', kind: 'change' })
   await ui.press({ key: 'send-all' })
-  expect(sent).toEqual(['R2 → Later: Run the tests?\n\nR1 → Ship on Friday: Commit the release.'])
+  expect(sent).toEqual(['R2: Run the tests?\n↳ Answer: Later\n\nR1: Commit the release.\n↳ Answer: Ship on Friday'])
 })
 
 test('a written answer counts as chosen, not as a remark; Agree to all leaves it', async ($, on) => {
@@ -1724,7 +1726,7 @@ test('a written answer counts as chosen, not as a remark; Agree to all leaves it
   await ui.press({ key: 'toggle' })
   await ui.redraw()
   await ui.press({ key: 'agree-all' })
-  expect(sent).toEqual(['T1 → coffee: tea on Tuesday\n\nT2 agree: orange penguin'])
+  expect(sent).toEqual(['T1: tea on Tuesday\n↳ Answer: coffee\n\nT2: orange penguin\n↳ ✓ agree'])
 })
 
 test('the chat box shows a written answer as the answer; mobile offers no circle', async ($, on) => {
@@ -1748,7 +1750,7 @@ test('the chat box shows a written answer as the answer; mobile offers no circle
   const desktop = await mount($, { ...chatRow(PROPOSALS.slice(0, 2)), surface: 'desktop' })
   await desktop.press({ key: 'chat-call-1-send-box' })
   await desktop.redraw()
-  expect(await desktop.find({ type: 'Text', text: '→ teal' })).toBeDefined()
+  expect(await desktop.find({ type: 'Text', text: '↳ Answer: teal' })).toBeDefined()
   expect(await desktop.find({ type: 'Text', text: '↳ teal' })).toBeUndefined()
 })
 

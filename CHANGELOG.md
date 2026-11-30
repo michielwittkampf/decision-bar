@@ -9,6 +9,21 @@
 - The same remark typed again goes out again. The bar used to hold back a remark identical to the
   one just sent, against a second Enter on a field that still showed it; with an empty field a
   remark typed again is meant. "✓ remark sent" stays.
+- Answers come back in the chat in a clearer shape: a block per decision, with the label and
+  proposal first and below it what you decided and your remark, each on its own line:
+
+  ```text
+  C13: Commit the release.
+  ↳ Answer: Run the tests first
+  ↳ Remark: after lunch
+  ```
+
+  Agree and disagree read `↳ ✓ agree` and `↳ ✗ disagree`, a remark without a decision
+  `↳ No decision yet`. The old single line (`C13 → Run the tests first: Commit the release.`) did
+  not show which part was the label, the answer or the question. The proposal stays in, so the
+  message says what was answered also when the question has left Claude's context. The decision's
+  box in the chat shows the same lines once it is sent. In another chat language the bar asks
+  Claude once to translate the two new words.
 - `/decisions` is now `/decision-bar:restore` (type `/restore` or `/decision` and pick it). It
   does the same: it brings back what you hid last, and with nothing hidden it has Claude put the
   open decisions back into the bar. Its request to Claude no longer shows in the chat: the command

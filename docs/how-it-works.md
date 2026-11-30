@@ -17,17 +17,29 @@ The short version is in [PRIVACY.md](../PRIVACY.md); the details are below.
   through unchanged.
 - **What it sends as you.** Only when you click Send, Send all or Agree to all, or press Enter in a
   remark field, does the mod submit a message
-  in your name (`$.prompt.submit`), to the same conversation. It holds your answers and what they answer: a line per decision,
-  `<label> <agree|disagree>: <proposal>`, `<label> → <answer>: <proposal>` or
-  `<label> (no decision yet)`, with your remark on its own line below. With the circle just before the
-  field chosen (in a menu: "other…") the remark is your answer: `<label> → <your text>: <proposal>`, and the decision leaves
-  the bar as with any other answer; without text nothing goes out for it. A decision that stays in
+  in your name (`$.prompt.submit`), to the same conversation. It holds your answers and what they
+  answer: a block per decision, blocks apart by a blank line. The first line is
+  `<label>: <proposal>`, so the message still says what was answered when the question has left
+  Claude's context. Below it, each starting with `↳`, what you decided (`✓ agree`, `✗ disagree`,
+  `Answer: <answer>` or `No decision yet`) and your remark (`Remark: <remark>`):
+
+  ```text
+  C13: Commit the release.
+  ↳ Answer: Run the tests first
+  ↳ Remark: after lunch
+  ```
+
+  A line either starts with a sign that speaks for itself or with a word that names it. The decision's
+  box in the chat shows the same lines under the proposal once it is sent. With the circle just
+  before the field chosen (in a menu: "other…") the remark is your answer: `↳ Answer: <your text>`,
+  and the decision leaves the bar as with any other answer; without text nothing goes out for it. A decision that stays in
   the bar after sending (only a remark went out) gets an empty field. Label, proposal and answer
   are the ones Claude put in the bar, and an answer is sent exactly as the row shows it (an answer's
   longer text appears below the row as soon as you choose it); each
   is cut to one plain line of limited length, without invisible characters (joiners and direction
-  marks that scripts and emoji need stay), and a label cannot start with `/`, `!` or `@`. Agree,
-  disagree and remark follow the chat language; the line shape itself is fixed.
+  marks that scripts and emoji need stay), and a label cannot start with `/`, `!` or `@`. The words
+  (agree, disagree, Answer, No decision yet, Remark) follow the chat language; the block's shape and
+  its signs are fixed.
 - **Your own prompts** (`prompt.submit`, `prompt.edit`) are only read to keep a remark you were
   typing.
 - **The `/decision-bar:restore` command** (`command.run`, `skill.prompt`) brings the decisions you

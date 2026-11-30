@@ -28,7 +28,9 @@ const collapsed = atom({ plugin: 'decision-bar', key: 'collapsed' } as const, tr
 // as visibly stale text next to the field.
 const editing = atom({ plugin: 'decision-bar', key: 'editing' } as const, [] as string[])
 // The decision sent per proposal (`rowKey`), so its box in the chat can show what was answered.
-// A chosen answer of its own is kept as `→ <answer>`.
+// An answer (one of its own, or written) is kept as `→ <answer>` (`ANSWERED`), so it is never
+// taken for agree or disagree.
+const ANSWERED = '→ '
 const sentDecisions = atom({ plugin: 'decision-bar', key: 'answered' } as const, {} as Record<string, string>)
 // The remark sent with that decision, if any, shown under it in the box.
 const sentAnswerRemarks = atom({ plugin: 'decision-bar', key: 'answeredRemarks' } as const, {} as Record<string, string>)
@@ -84,9 +86,8 @@ const EN = {
   closed: 'closed',
   chooseAnswer: 'choose an answer',
   nothingToSend: 'Nothing to send: choose an answer, or type a remark.',
-  messageDecision: '{label} {decision}: {proposal}',
-  messageAnswer: '{label} → {answer}: {proposal}',
-  undecided: '{label} (no decision yet)',
+  answerLine: 'Answer: {answer}',
+  noDecision: 'No decision yet',
   messageRemark: 'Remark: {remark}',
   commandRestored: '{n} decision(s) back above the prompt.',
 } as const
@@ -128,9 +129,6 @@ const languageCode = (input: unknown) => {
 const UNSAFE = /[\p{Cc}\u2028\u2029]|(?![\u200C-\u200F])\p{Cf}/u
 // Room for the longest text in a long language; anything beyond that is not a translation.
 const MAX_TEXT = 200
-// Not translated: it is language-neutral, and a translation of it would be the one place where
-// text from Claude is added to every answer line the user sends.
-const FIXED: readonly string[] = ['messageDecision', 'messageAnswer']
 // An own key of EN only: `in` is also true for the keys every object inherits, and such a key
 // broke the call.
 const isTextKey = (k: string): k is TextKey => Object.prototype.hasOwnProperty.call(EN, k)
@@ -141,7 +139,7 @@ const checkTranslation = (input: unknown) => {
   const rejected: string[] = []
   if (input && typeof input === 'object') {
     for (const [k, v] of Object.entries(input)) {
-      if (!isTextKey(k) || FIXED.includes(k)) {
+      if (!isTextKey(k)) {
         continue
       }
       if (
@@ -341,34 +339,50 @@ export const instructions = (questionInBar: boolean) => [
   'If the tool result asks for the bar texts in the chat language, call it again right away with `language` and `translation` as it says, before ending your turn.',
   questionInBar ? CLOSING_QUESTION_ALWAYS : CLOSING_QUESTION_WHILE_OPEN,
   'Bar language: the bar starts each session in English; after that it is the `language` of your last call in this session. Make a call with only `language` (it changes nothing but the language) only at the end of a turn in which the chat language changed while the bar has open rows. Otherwise no extra call.',
-  'Answers arrive as "<label> <agree>: <proposal>", "<label> <disagree>: <proposal>", "<label> → <answer>: <proposal>" (one of its own answers, or an answer the user wrote in place of the ones offered) or "<label> (no decision yet)", with any remark on its own line below starting with "↳", in the bar language.',
+  'Answers arrive as one block per decision, blocks apart by a blank line: "<label>: <proposal>", then lines starting with "↳": "✓ <agree>", "✗ <disagree>", "<Answer>: <answer>" (one of its own answers, or an answer the user wrote in place of the ones offered) or "<No decision yet>", and any remark as "<Remark>: <remark>", in the bar language.',
   'This bar is the Claude Code mod `decision-bar`; if the user wants to change it, first read DEVELOPING.md in its folder (files, testing, pitfalls) and docs/how-it-works.md (behaviour).',
 ].join('\n')
 
-// One line (with any remark below it) per proposal; empty when there is nothing to report.
+// The lines below a proposal, in the message and in its box in the chat, each starting with `↳`:
+// what was decided, by a sign that speaks for itself (✓, ✗) or a word that names it (Answer, No
+// decision yet), and a remark by its word. The same in both places, so the box reads like what
+// was sent.
+const verdictLine = (t: Translate, decided: 'agree' | 'disagree' | { answer: string } | null) =>
+  INDENT +
+  (decided === 'agree'
+    ? `✓ ${t('agree')}`
+    : decided === 'disagree'
+      ? `✗ ${t('disagree')}`
+      : decided
+        ? t('answerLine', { answer: decided.answer })
+        : t('noDecision'))
+const remarkLine = (t: Translate, remark: string) => `${INDENT}${t('messageRemark', { remark })}`
+
+// One block per proposal: "<label>: <proposal>", what was decided below it, and any remark below
+// that. Empty when there is nothing to report. The proposal is always there, so the message
+// still says what was answered when the tool call that asked it has left Claude's context.
 const messageLine = (t: Translate, p: Proposal, chosen: Decision, remark: string | undefined) => {
   const r = remark?.trim() ?? ''
   // An answer index the row no longer has is no choice: never a line with an empty answer.
   const decision = typeof chosen === 'number' && p.options?.[chosen] === undefined ? null : chosen
-  // An answer the user wrote: the remark is the answer, in the same form as one of its own. Without
-  // text there is nothing to send yet.
-  if (decision === 'own') {
-    return r ? t('messageAnswer', { label: p.label, answer: r, proposal: p.text }) : ''
-  }
-  if (decision === null) {
-    // The remark always goes on its own line, so it is never mistaken for the proposal.
-    return r ? `${t('undecided', { label: p.label })}\n${INDENT}${t('messageRemark', { remark: r })}` : ''
+  // Without a decision only a remark has something to report; an answer the user wrote (the
+  // remark is the answer) has nothing without text.
+  if ((decision === null || decision === 'own') && !r) {
+    return ''
   }
   // An answer of its own sends the text the row shows for it, nothing else (see `parseOptions`).
-  const core =
-    typeof decision === 'number'
-      ? t('messageAnswer', { label: p.label, answer: answerText(p, decision) ?? '', proposal: p.text })
-      : t('messageDecision', {
-          label: p.label,
-          decision: t(decision === 'agree' ? 'agree' : 'disagree'),
-          proposal: p.text,
-        })
-  return r ? `${core}\n${INDENT}${t('messageRemark', { remark: r })}` : core
+  const verdict =
+    decision === 'own'
+      ? verdictLine(t, { answer: r })
+      : typeof decision === 'number'
+        ? verdictLine(t, { answer: answerText(p, decision) ?? '' })
+        : verdictLine(t, decision)
+  const lines = [`${p.label}: ${p.text}`, verdict]
+  // A written answer is the answer, not again as a remark.
+  if (r && decision !== 'own') {
+    lines.push(remarkLine(t, r))
+  }
+  return lines.join('\n')
 }
 
 // Label and proposal lead what is sent as the user, so each is one plain line of limited length:
@@ -564,9 +578,9 @@ const send = async ($: EngineInterface, indexes: number[], agreeToAll = false): 
       if (row && !unanswered(row)) {
         recorded[rowKey(row.p)] =
           row.d === 'own'
-            ? `→ ${row.r.trim()}`
+            ? ANSWERED + row.r.trim()
             : typeof row.d === 'number'
-              ? `→ ${answerText(row.p, row.d) ?? ''}`
+              ? ANSWERED + (answerText(row.p, row.d) ?? '')
               : String(row.d)
       }
     }
@@ -619,7 +633,7 @@ const setLanguage = async ($: EngineInterface, code: string | undefined, transla
   }
   await update($, texts, () => merged)
 
-  const missing = (Object.keys(EN) as TextKey[]).filter(k => !(k in merged) && !FIXED.includes(k))
+  const missing = (Object.keys(EN) as TextKey[]).filter(k => !(k in merged))
   return [
     rejected.length > 0
       ? `Not used from translation (empty, longer than ${MAX_TEXT} characters, more than one line, other {placeholders} than asked, or agree and disagree the same): ${rejected.join(', ')}.`
@@ -1295,15 +1309,15 @@ export const register: Register = (on, options) => {
                   {p.text}
                 </Text>
                 <Text key={`${prefix}closed-answer-${k}`} dimColor>
-                  {answer === 'agree'
-                    ? `✓ ${t('agree')}`
-                    : answer === 'disagree'
-                      ? `✗ ${t('disagree')}`
-                      : (answer ?? t('closed'))}
+                  {answer === 'agree' || answer === 'disagree'
+                    ? verdictLine(t, answer)
+                    : answer?.startsWith(ANSWERED)
+                      ? verdictLine(t, { answer: answer.slice(ANSWERED.length) })
+                      : `${INDENT}${t('closed')}`}
                 </Text>
                 {answer && doneRemarks[rowKey(p)] && (
                   <Text key={`${prefix}closed-remark-${k}`} dimColor>
-                    {`${INDENT}${doneRemarks[rowKey(p)]}`}
+                    {remarkLine(t, doneRemarks[rowKey(p)]!)}
                   </Text>
                 )}
               </Box>
