@@ -18,12 +18,12 @@
   ↳ Remark: after lunch
   ```
 
-  Agree and disagree read `↳ ✓ agree` and `↳ ✗ disagree`, a remark without a decision
-  `↳ No decision yet`. The old single line (`C13 → Run the tests first: Commit the release.`) did
-  not show which part was the label, the answer or the question. The proposal stays in, so the
-  message says what was answered also when the question has left Claude's context. The decision's
-  box in the chat shows the same lines once it is sent. In another chat language the bar asks
-  Claude once to translate the two new words.
+  Agree and disagree read `↳ ✓ agree` and `↳ ✗ disagree`, a remark without a decision `↳ (No
+  decision yet)`, in parentheses as a state and not an answer. The old single line (`C13 → Run the
+  tests first: Commit the release.`) did not show which part was the label, the answer or the
+  question. The proposal stays in, so the message says what was answered also when the question has
+  left Claude's context. The decision's box in the chat shows the same lines once it is sent. In
+  another chat language the bar asks Claude once to translate the two new words.
 - `/decisions` is now `/decision-bar:restore` (type `/restore` or `/decision` and pick it). It
   does the same: it brings back what you hid last, and with nothing hidden it has Claude put the
   open decisions back into the bar. Its request to Claude no longer shows in the chat: the command

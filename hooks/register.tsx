@@ -339,14 +339,14 @@ export const instructions = (questionInBar: boolean) => [
   'If the tool result asks for the bar texts in the chat language, call it again right away with `language` and `translation` as it says, before ending your turn.',
   questionInBar ? CLOSING_QUESTION_ALWAYS : CLOSING_QUESTION_WHILE_OPEN,
   'Bar language: the bar starts each session in English; after that it is the `language` of your last call in this session. Make a call with only `language` (it changes nothing but the language) only at the end of a turn in which the chat language changed while the bar has open rows. Otherwise no extra call.',
-  'Answers arrive as one block per decision, blocks apart by a blank line: "<label>: <proposal>", then lines starting with "↳": "✓ <agree>", "✗ <disagree>", "<Answer>: <answer>" (one of its own answers, or an answer the user wrote in place of the ones offered) or "<No decision yet>", and any remark as "<Remark>: <remark>", in the bar language.',
+  'Answers arrive as one block per decision, blocks apart by a blank line: "<label>: <proposal>", then lines starting with "↳": "✓ <agree>", "✗ <disagree>", "<Answer>: <answer>" (one of its own answers, or an answer the user wrote in place of the ones offered) or "(<No decision yet>)", and any remark as "<Remark>: <remark>", in the bar language.',
   'This bar is the Claude Code mod `decision-bar`; if the user wants to change it, first read DEVELOPING.md in its folder (files, testing, pitfalls) and docs/how-it-works.md (behaviour).',
 ].join('\n')
 
 // The lines below a proposal, in the message and in its box in the chat, each starting with `↳`:
-// what was decided, by a sign that speaks for itself (✓, ✗) or a word that names it (Answer, No
-// decision yet), and a remark by its word. The same in both places, so the box reads like what
-// was sent.
+// what was decided, by a sign that speaks for itself (✓, ✗) or a word that names it (Answer), and
+// a remark by its word. "No decision yet" is in parentheses: a state, not an answer. The same in
+// both places, so the box reads like what was sent.
 const verdictLine = (t: Translate, decided: 'agree' | 'disagree' | { answer: string } | null) =>
   INDENT +
   (decided === 'agree'
@@ -355,7 +355,7 @@ const verdictLine = (t: Translate, decided: 'agree' | 'disagree' | { answer: str
       ? `✗ ${t('disagree')}`
       : decided
         ? t('answerLine', { answer: decided.answer })
-        : t('noDecision'))
+        : `(${t('noDecision')})`)
 const remarkLine = (t: Translate, remark: string) => `${INDENT}${t('messageRemark', { remark })}`
 
 // One block per proposal: "<label>: <proposal>", what was decided below it, and any remark below
