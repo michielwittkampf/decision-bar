@@ -348,29 +348,31 @@ test('Claude is told to leave the next-step question out while the bar has open 
   expect(text).toContain('leave `ask` and `actions` out of `wrap_up`')
 })
 
-test('a remark without a decision: confirmation in the row, and not sent twice', async ($, on) => {
+test('a remark without a decision: confirmation in the row, an empty field, and typed again it goes again', async ($, on) => {
   const sent = setup(on)
 
   await $.tool.call({ tool: TOOL, ...EN, proposals: PROPOSALS })
   const ui = await mount($, { ...BAND, surface: 'desktop' })
-  await ui.input({ key: 'remark-T3', text: 'sdfsfaaaa' })
+  await ui.input({ key: 'remark-T3', text: 'yo' })
   await ui.redraw()
   expect(await ui.find({ type: 'Text', text: /remark sent/ })).toBeDefined()
   // A new, empty field in its place.
   expect((await ui.find({ key: 'remark-T3~1' }))?.text ?? '').toBe('')
 
-  // The same text typed again: nothing goes out, and the field empties again.
-  await ui.input({ key: 'remark-T3~1', text: 'sdfsfaaaa' })
-  expect(sent).toEqual(['T3 (no decision yet)\n↳ Remark: sdfsfaaaa'])
-  await ui.redraw()
-  expect((await ui.find({ key: 'remark-T3~2' }))?.text ?? '').toBe('')
+  // Enter on the empty field: nothing goes out.
+  await ui.input({ key: 'remark-T3~1', text: '' })
+  expect(sent).toEqual(['T3 (no decision yet)\n↳ Remark: yo'])
 
-  // Another remark does go, and the confirmation disappears while typing.
-  await ui.input({ key: 'remark-T3~2', text: 'something else', kind: 'change' })
+  // Typed again, letter by letter: the confirmation goes while typing, and the remark goes out again.
+  await ui.input({ key: 'remark-T3~1', text: 'y', kind: 'change' })
   await ui.redraw()
   expect(await ui.find({ type: 'Text', text: /remark sent/ })).toBeUndefined()
-  await ui.input({ key: 'remark-T3~2', text: 'something else' })
-  expect(sent.at(-1)).toBe('T3 (no decision yet)\n↳ Remark: something else')
+  await ui.input({ key: 'remark-T3~1', text: 'yo', kind: 'change' })
+  await ui.input({ key: 'remark-T3~1', text: 'yo' })
+  expect(sent).toEqual(['T3 (no decision yet)\n↳ Remark: yo', 'T3 (no decision yet)\n↳ Remark: yo'])
+  await ui.redraw()
+  expect(await ui.find({ type: 'Text', text: /remark sent/ })).toBeDefined()
+  expect((await ui.find({ key: 'remark-T3~2' }))?.text ?? '').toBe('')
 })
 
 test('after Send all a row that moves up does not take over the field of the row that left', async ($, on) => {

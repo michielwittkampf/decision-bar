@@ -6,6 +6,9 @@
   out) used to keep showing the text in the desktop app, though it had gone; with **Send all** a
   row that moved up could even show the remark of the row that left above it. Each field now
   belongs to its decision, and a sent remark gives it a new, empty one.
+- The same remark typed again goes out again. The bar used to hold back a remark identical to the
+  one just sent, against a second Enter on a field that still showed it; with an empty field a
+  remark typed again is meant. "✓ remark sent" stays.
 - `/decisions` is now `/decision-bar:restore` (type `/restore` or `/decision` and pick it). It
   does the same: it brings back what you hid last, and with nothing hidden it has Claude put the
   open decisions back into the bar. Its request to Claude no longer shows in the chat: the command

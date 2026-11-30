@@ -15,8 +15,8 @@ const isOurTool = (name: string) => name === TOOL_FULL || OUR_TOOL.test(name)
 // The bar's rows, in order: each proposal with its choice (agree, disagree, the index of an answer
 // of its own, or nothing yet: null) and its committed remark. One atom, so a proposal and its choice and remark cannot drift apart.
 const rows = atom({ plugin: 'decision-bar', key: 'rows' } as const, [] as Row[])
-// The last remark sent per open decision (key: `rowKey(p)`): a confirmation in the row, and the
-// same remark is not sent twice.
+// The last remark sent per open decision (key: `rowKey(p)`), for the confirmation in the row. It
+// goes as soon as the field holds other text.
 const sentRemarks = atom({ plugin: 'decision-bar', key: 'sentRemarks' } as const, {} as Record<string, string>)
 // Labels the user dismissed with Hide: a later call does not bring them back.
 const hiddenLabels = atom({ plugin: 'decision-bar', key: 'hiddenLabels' } as const, [] as string[])
@@ -527,20 +527,13 @@ const send = async ($: EngineInterface, indexes: number[], agreeToAll = false): 
   const list = agreeToAll
     ? valid.map((row): Row => (row.p.options || (row.d === 'own' && row.r.trim()) ? row : { ...row, d: 'agree' }))
     : valid
-  const sentBefore = await read($, sentRemarks)
   const t = await currentTranslator($)
-  // Only a remark, and exactly that one was sent already: not again.
-  const alreadySent = (i: number) => {
-    const row = list[i]
-    const r = row?.r.trim() ?? ''
-    return !!row && row.d === null && r !== '' && sentBefore[rowKey(row.p)] === r
-  }
+  // The same remark typed again goes out again: the field is empty after sending, so it was typed
+  // on purpose.
   const lines = indexes
-    .filter(i => !alreadySent(i))
     .map(i => (list[i] ? messageLine(t, list[i].p, list[i].d, list[i].r) : ''))
     .filter(l => l !== '')
   if (lines.length === 0) {
-    await renewFields($, indexes.filter(i => !!list[i]?.r.trim()).map(i => list[i]!.p.label))
     await update($, rows, old => old.map((row, i) => (indexes.includes(i) ? { ...row, r: '' } : row)))
     return false
   }
