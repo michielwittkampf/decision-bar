@@ -91,11 +91,21 @@ changed in each version is in the [changelog](CHANGELOG.md).
 
   ![The bar in Dutch, with three decisions, the menu of answers of one of them open, and the counts in the heading](docs/many.png)
 
+## What it does in Claude Code
+
+Everything stays on your machine: no network requests, no credentials read. The hooks:
+
+| Hook | What it does |
+|---|---|
+| Sends as you (`$.prompt.submit`) | Only when you click Send, Send all or Agree, or press Enter in a remark field: one message to the same conversation, a block per decision (`<label>: <proposal>`, then `↳` lines with your answer and remark). Nothing else from the session goes in. |
+| `tool.call` | Answers its own `decisions` tool itself: the mod is that tool, nothing stands behind it. Every other tool call passes through unchanged. |
+| `prompt.compose` | Adds one section to what Claude is told: how to use the bar. Everything else passes through unchanged. |
+| `command.run`, `skill.prompt` | Only for `/decision-bar:restore`: brings hidden decisions back, or gives Claude the mod's fixed request to put the open ones back, with the labels now in the bar filled in. |
+
 ## More
 
-- [What the mod does](docs/how-it-works.md): every hook, what it sends in your name and what it
-  keeps, with notes for the plugin directory's reviewers. The short version is in
-  [PRIVACY.md](PRIVACY.md).
+- [What the mod does](docs/how-it-works.md): every hook in detail, what it keeps, and notes for
+  the plugin directory's reviewers. The short version is in [PRIVACY.md](PRIVACY.md).
 - [What would make it better](docs/what-would-make-it-better.md): what the mod works around in
   Claude Code today, each with its issue.
 - [Developing](DEVELOPING.md): files, running and testing a checkout, and the pitfalls of the mod

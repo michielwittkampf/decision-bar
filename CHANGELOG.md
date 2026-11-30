@@ -5,6 +5,9 @@
 - README: how to keep the mod up to date. Claude Code does not update plugins from this
   marketplace on its own; the README says how to turn auto-update on (in a terminal session or in
   your settings, since the desktop app has no switch for it), or update by hand.
+- README: what the mod does in Claude Code, hook by hook, in one short table: what it sends in
+  your name and when, and which hooks answer or change something. The plugin directory asks for
+  this in the README itself.
 
 ## 1.7.0 — 2026-11-30
 
