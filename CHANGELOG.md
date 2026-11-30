@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.7.0 — 2026-11-30
 
 - After sending, the remark field is empty. A decision that stays in the bar (only a remark went
   out) used to keep showing the text in the desktop app, though it had gone; with **Send all** a
