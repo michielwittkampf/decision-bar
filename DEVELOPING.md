@@ -21,6 +21,20 @@ the mod does, hook by hook, is in [docs/how-it-works.md](docs/how-it-works.md).
 2. Change the code and tests; check with `claude plugin validate .` and `claude plugin test .`.
 3. In a running session, `/reload-plugins` picks up the change.
 
+## Releasing
+
+Changes collect under `## Unreleased` in `CHANGELOG.md`. A version is one commit, a tag and a
+GitHub Release, all three, so the version in the code, the tags and "Latest" on GitHub agree:
+
+1. Raise `version` in `.claude-plugin/plugin.json` (a minor for new or changed behaviour, a patch
+   for fixes), and turn `## Unreleased` into `## X.Y.Z — YYYY-MM-DD`.
+2. Commit as `Version X.Y.Z: <summary>`, with the main points in the body, and push `main`.
+3. Tag that commit and push the tag: `git tag -a vX.Y.Z -m "decision-bar X.Y.Z"`, then
+   `git push origin vX.Y.Z`.
+4. Make the Release from the tag, with that version's changelog section as its text:
+   `gh release create vX.Y.Z --verify-tag --title "decision-bar X.Y.Z" --notes-file <file> --latest`.
+   GitHub shows a line break in a Release as a new line, so put each point on one line.
+
 ## Things to know
 
 The `plugin-authoring` skill in Claude Code has the mod API for your version. Things to know:
