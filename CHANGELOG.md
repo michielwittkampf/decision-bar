@@ -3,7 +3,8 @@
 ## Unreleased
 
 - README: how to keep the mod up to date. Claude Code does not update plugins from this
-  marketplace on its own; the README says how to turn auto-update on, or update by hand.
+  marketplace on its own; the README says how to turn auto-update on (in a terminal session or in
+  your settings, since the desktop app has no switch for it), or update by hand.
 
 ## 1.7.0 — 2026-11-30
 

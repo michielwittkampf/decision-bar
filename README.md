@@ -32,15 +32,27 @@ in a side chat of the desktop app, where Claude asks in the chat instead
 ### Updates
 
 Claude Code does not update plugins from this marketplace on its own: automatic updates are off
-for marketplaces other than Anthropic's own. To turn them on, run `/plugin`, open **Marketplaces**,
-choose **michielwittkampf** and switch auto-update on. Or update by hand:
+for marketplaces other than Anthropic's own. Three ways to stay up to date:
 
-```bash
-claude plugin update decision-bar@michielwittkampf
-```
+- **In a terminal session:** run `/plugin`, go to the **Marketplaces** tab, choose
+  **michielwittkampf** and switch auto-update on. The desktop app has no switch for this.
+- **In your settings,** for the terminal and the desktop app alike: in `~/.claude/settings.json`,
+  give the marketplace `"autoUpdate": true`. Adding the marketplace already put an entry under
+  `extraKnownMarketplaces`; add the key there, or add the whole entry if it is missing:
 
-Then run `/reload-plugins`, or start a new session. What changed in each version is in the
-[changelog](CHANGELOG.md).
+  ```json
+  "extraKnownMarketplaces": {
+    "michielwittkampf": {
+      "source": { "source": "github", "repo": "michielwittkampf/decision-bar" },
+      "autoUpdate": true
+    }
+  }
+  ```
+
+- **By hand,** from a shell: `claude plugin update decision-bar@michielwittkampf`.
+
+After a manual update or a settings change, run `/reload-plugins` or start a new session. What
+changed in each version is in the [changelog](CHANGELOG.md).
 
 ## Why use it
 
