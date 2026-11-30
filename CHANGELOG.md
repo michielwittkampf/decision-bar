@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- README: how to keep the mod up to date. Claude Code does not update plugins from this
+  marketplace on its own; the README says how to turn auto-update on, or update by hand.
+
 ## 1.7.0 — 2026-11-30
 
 - After sending, the remark field is empty. A decision that stays in the bar (only a remark went

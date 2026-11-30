@@ -29,6 +29,19 @@ Works in the desktop app (Code tab) and in the terminal, and on mobile with butt
 in a side chat of the desktop app, where Claude asks in the chat instead
 ([#103429](https://github.com/anthropics/claude-code/issues/103429)).
 
+### Updates
+
+Claude Code does not update plugins from this marketplace on its own: automatic updates are off
+for marketplaces other than Anthropic's own. To turn them on, run `/plugin`, open **Marketplaces**,
+choose **michielwittkampf** and switch auto-update on. Or update by hand:
+
+```bash
+claude plugin update decision-bar@michielwittkampf
+```
+
+Then run `/reload-plugins`, or start a new session. What changed in each version is in the
+[changelog](CHANGELOG.md).
+
 ## Why use it
 
 - **One overview instead of questions scattered through the text.** However many decisions are
