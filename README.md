@@ -13,21 +13,23 @@ disagree or add a remark, and send one or all at once.
 
 ## Install
 
-One can install the plugin from a shell / command prompt in one command (also if you use the desktop app). This needs the `claude` command in your shell ([setup](https://code.claude.com/docs/en/setup)) and git (Git for Windows on Windows).
+Install the plugin with one command from a shell or command prompt, also if you use the desktop
+app. This needs the `claude` command in your shell ([setup](https://code.claude.com/docs/en/setup))
+and git (Git for Windows on Windows).
 
 ```bash
 claude plugin install decision-bar --marketplace michielwittkampf/decision-bar
 ```
 
-Other ways, such as `/plugin` in a claude terminal session or the desktop app's plugin browser, are in
-[Install and manage plugins](https://code.claude.com/docs/en/plugins/install): add the marketplace
-`michielwittkampf/decision-bar`, then install the plugin `decision-bar`.
+Other ways, such as `/plugin` in Claude Code in a terminal, or the desktop app's plugin browser,
+are in [Install and manage plugins](https://code.claude.com/docs/en/plugins/install): add the
+marketplace `michielwittkampf/decision-bar`, then install the plugin `decision-bar`.
 
-The installer may report "one option not yet set". You can ignore it: this option is
-on by default, and you can turn it off in `/config`.
+The installer may report "1 userConfig option not yet set". You can ignore it: that option is on
+by default, and you can turn it off in `/config`.
 
-After installing: new sessions have the bar right away. In a session that was already open, run `/reload-plugins`
-once.
+After installing, new sessions have the bar right away; in a session that was already open, run
+`/reload-plugins` once.
 
 Works in the desktop app (Code tab) and in the terminal, and on mobile with buttons only. Not yet
 in a side chat of the desktop app, where Claude asks in the chat instead
