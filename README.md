@@ -21,9 +21,8 @@ and git (Git for Windows on Windows).
 claude plugin install decision-bar --marketplace michielwittkampf/decision-bar
 ```
 
-Other ways, such as the desktop app's plugin browser, or `/plugin` in Claude Code in a terminal,
-are in [Install and manage plugins](https://code.claude.com/docs/en/plugins/install): add the
-marketplace `michielwittkampf/decision-bar`, then install the plugin `decision-bar`.
+Other ways, such as the desktop app's plugin browser, are in [Install and manage plugins](https://code.claude.com/docs/en/plugins/install): add the marketplace `michielwittkampf/decision-bar`,
+then install the plugin `decision-bar`.
 
 The installer may report "1 userConfig option not yet set". You can ignore it: that option is on
 by default, and you can turn it off in `/config`.
