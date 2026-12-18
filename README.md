@@ -13,13 +13,7 @@ disagree or add a remark, and send one or all at once.
 
 ## Install
 
-At the prompt in the desktop app or in a terminal session:
-
-```
-/plugin install decision-bar --marketplace michielwittkampf/decision-bar
-```
-
-From a shell:
+From a shell, also if you use the desktop app:
 
 ```bash
 claude plugin install decision-bar --marketplace michielwittkampf/decision-bar
