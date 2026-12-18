@@ -25,6 +25,9 @@ From a shell:
 claude plugin install decision-bar --marketplace michielwittkampf/decision-bar
 ```
 
+New sessions have the bar right away. In a session that was already open, run `/reload-plugins`
+once.
+
 Works in the desktop app (Code tab) and in the terminal, and on mobile with buttons only. Not yet
 in a side chat of the desktop app, where Claude asks in the chat instead
 ([#103429](https://github.com/anthropics/claude-code/issues/103429)).
