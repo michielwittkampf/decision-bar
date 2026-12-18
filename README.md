@@ -21,7 +21,7 @@ and git (Git for Windows on Windows).
 claude plugin install decision-bar --marketplace michielwittkampf/decision-bar
 ```
 
-Other ways, such as `/plugin` in Claude Code in a terminal, or the desktop app's plugin browser,
+Other ways, such as the desktop app's plugin browser, or `/plugin` in Claude Code in a terminal,
 are in [Install and manage plugins](https://code.claude.com/docs/en/plugins/install): add the
 marketplace `michielwittkampf/decision-bar`, then install the plugin `decision-bar`.
 
