@@ -19,6 +19,10 @@ From a shell, also if you use the desktop app:
 claude plugin install decision-bar --marketplace michielwittkampf/decision-bar
 ```
 
+Other ways, such as `/plugin` in a terminal session or the desktop app's plugin browser, are in
+[Install and manage plugins](https://code.claude.com/docs/en/plugins/install): add the marketplace
+`michielwittkampf/decision-bar`, then install the plugin `decision-bar`.
+
 New sessions have the bar right away. In a session that was already open, run `/reload-plugins`
 once.
 
