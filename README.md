@@ -13,7 +13,9 @@ disagree or add a remark, and send one or all at once.
 
 ## Install
 
-From a shell / command prompt (also if you use the desktop app):
+From a shell / command prompt (also if you use the desktop app). It needs the `claude` command in
+your shell ([setup](https://code.claude.com/docs/en/setup)), which the desktop app does not
+install, and git (Git for Windows on Windows).
 
 ```bash
 claude plugin install decision-bar --marketplace michielwittkampf/decision-bar
