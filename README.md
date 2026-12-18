@@ -13,21 +13,21 @@ disagree or add a remark, and send one or all at once.
 
 ## Install
 
-From a shell, also if you use the desktop app:
+From a shell / command prompt (also if you use the desktop app):
 
 ```bash
 claude plugin install decision-bar --marketplace michielwittkampf/decision-bar
 ```
 
-Other ways, such as `/plugin` in a terminal session or the desktop app's plugin browser, are in
+Other ways, such as `/plugin` in a claude terminal session or the desktop app's plugin browser, are in
 [Install and manage plugins](https://code.claude.com/docs/en/plugins/install): add the marketplace
 `michielwittkampf/decision-bar`, then install the plugin `decision-bar`.
 
-New sessions have the bar right away. In a session that was already open, run `/reload-plugins`
-once.
-
-The installer may report one option not yet set (`closingQuestionInBar`). You can leave it: it is
+The installer may report "one option not yet set". You can ignore it: this option is
 on by default, and you can turn it off in `/config`.
+
+After installing: new sessions have the bar right away. In a session that was already open, run `/reload-plugins`
+once.
 
 Works in the desktop app (Code tab) and in the terminal, and on mobile with buttons only. Not yet
 in a side chat of the desktop app, where Claude asks in the chat instead
