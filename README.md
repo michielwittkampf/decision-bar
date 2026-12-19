@@ -51,10 +51,6 @@ first: it reads its plugins when it starts.
 The installer may report "1 userConfig option not yet set". You can ignore it: that option is on
 by default, and you can turn it off in `/config`.
 
-The plugin works in the desktop app (Code tab) and in the terminal, and on mobile with buttons
-only. Not yet in a side chat of the desktop app, where Claude asks in the chat instead
-([#103429](https://github.com/anthropics/claude-code/issues/103429)).
-
 Claude Code does not update it on its own: see [Updates](#updates).
 
 ## How to use it
@@ -62,6 +58,10 @@ Claude Code does not update it on its own: see [Updates](#updates).
 You don't have to do anything different then you always have. Claude sessions will automatically use the bar when it thinks it will help the decision process.
 
 See below for more details (`Why use it`).
+
+The plugin works in the desktop app (Code tab) and in the terminal, and on mobile (with buttons
+only). Not yet in a side chat of the desktop app, where Claude asks in the chat instead
+([#103429](https://github.com/anthropics/claude-code/issues/103429)).
 
 ## Why use it
 
