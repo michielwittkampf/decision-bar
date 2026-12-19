@@ -29,7 +29,7 @@ to 'Decision bar', and **`Continue`**. Every step with a screenshot:
 
 ### From a shell
 
-A quick way to install is from a shell or command prompt. It requires the `claude` command to
+A quick way to install is from a shell or command prompt. Be aware: it requires the `claude` command to
 be available in your shell ([setup](https://code.claude.com/docs/en/setup)) and git (Git for
 Windows on Windows).
 
