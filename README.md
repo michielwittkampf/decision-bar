@@ -58,6 +58,12 @@ in a side chat of the desktop app, where Claude asks in the chat instead
 
 Claude Code does not update it on its own: see [Updates](#updates).
 
+## How to use it
+
+You don't have to do anything different then you always have. Claude sessions will automatically use the bar when it thinks it will help the decision process.
+
+See below for more details (`Why use it`).
+
 ## Why use it
 
 - **One overview instead of questions scattered through the text.** However many decisions are
