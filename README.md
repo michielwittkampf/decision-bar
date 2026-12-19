@@ -55,9 +55,8 @@ Claude Code does not update it on its own: see [Updates](#updates).
 
 ## How to use it
 
-You don't have to do anything different then you always have. Claude sessions will automatically use the bar when it thinks it will help the decision process.
-
-See below for more details (`Why use it`).
+You don't have to do anything differently than you always have. Whenever Claude asks you to
+decide something, it puts the question in the bar. More in [Why use it](#why-use-it).
 
 The plugin works in the desktop app (Code tab) and in the terminal, and on mobile (with buttons
 only). Not yet in a side chat of the desktop app, where Claude asks in the chat instead
