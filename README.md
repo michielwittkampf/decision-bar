@@ -37,7 +37,7 @@ A quick way to install is using a shell or command prompt. Yet, this requires th
 claude plugin install decision-bar --marketplace michielwittkampf/decision-bar
 ```
 
-After a (re)start of your claude UI the plugin will be available in all new claude code sessions (in the desktop app and claude terminal).
+After a (re)start of your claude app the plugin will be available in all new claude code sessions (in the desktop app and claude terminal).
 
 ### Other ways
 
