@@ -29,13 +29,15 @@ to 'Decision bar', and **`Continue`**. Every step with a screenshot:
 
 ### From a shell
 
-One command from a shell or command prompt, also if you use the desktop app. This requires the
+A quick way to install is using a shell or command prompt. Yet, this requires the
 `claude` command to be available in your shell
 ([setup](https://code.claude.com/docs/en/setup)) and git (Git for Windows on Windows).
 
 ```bash
 claude plugin install decision-bar --marketplace michielwittkampf/decision-bar
 ```
+
+After a (re)start of your claude UI the plugin will be available in all new claude code sessions (in the desktop app and claude terminal).
 
 ### Other ways
 
