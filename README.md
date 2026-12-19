@@ -17,7 +17,7 @@ Add the marketplace `michielwittkampf/decision-bar`, then install the plugin `de
 
 ### In the desktop app
 
-In a new session in the Code tab, send the pompt:
+In a new session in the Code tab, send the prompt:
 
 ```text
 /plugin marketplace add michielwittkampf/decision-bar
@@ -29,15 +29,13 @@ to 'Decision bar', and **`Continue`**. Every step with a screenshot:
 
 ### From a shell
 
-A quick way to install is using a shell or command prompt. Yet, this requires the
-`claude` command to be available in your shell
-([setup](https://code.claude.com/docs/en/setup)) and git (Git for Windows on Windows).
+A quick way to install is from a shell or command prompt. It requires the `claude` command to
+be available in your shell ([setup](https://code.claude.com/docs/en/setup)) and git (Git for
+Windows on Windows).
 
 ```bash
 claude plugin install decision-bar --marketplace michielwittkampf/decision-bar
 ```
-
-After a (re)start of your claude app the plugin will be available in all new claude code sessions (in the desktop app and claude terminal).
 
 ### Other ways
 
@@ -46,14 +44,15 @@ Other ways, such as `/plugin` in a terminal session, are in
 
 ### After installing
 
-After installing, new sessions have the bar right away; in a session that was already open, run
-`/reload-plugins` once.
+New sessions have the bar right away; in a session that was already open, run
+`/reload-plugins` once. Installed from a shell while the desktop app was open? Restart the app
+first: it reads its plugins when it starts.
 
 The installer may report "1 userConfig option not yet set". You can ignore it: that option is on
 by default, and you can turn it off in `/config`.
 
-The plugin works in the desktop app (Code tab) and in the terminal, and on mobile with buttons only. Not yet
-in a side chat of the desktop app, where Claude asks in the chat instead
+The plugin works in the desktop app (Code tab) and in the terminal, and on mobile with buttons
+only. Not yet in a side chat of the desktop app, where Claude asks in the chat instead
 ([#103429](https://github.com/anthropics/claude-code/issues/103429)).
 
 Claude Code does not update it on its own: see [Updates](#updates).
