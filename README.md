@@ -13,8 +13,10 @@ disagree or add a remark, and send one or all at once.
 
 ## Install
 
-Install the plugin with one command from a shell or command prompt, also if you use the desktop
-app. This needs the `claude` command in your shell ([setup](https://code.claude.com/docs/en/setup))
+Add the marketplace michielwittkampf/decision-bar, then install the plugin decision-bar.
+
+One can install the plugin with one command from a shell or command prompt, also if you use the desktop
+app. This requires the `claude` command to be available in your shell ([setup](https://code.claude.com/docs/en/setup))
 and git (Git for Windows on Windows).
 
 ```bash
