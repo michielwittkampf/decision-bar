@@ -13,18 +13,18 @@ disagree or add a remark, and send one or all at once.
 
 ## Install
 
-Add the marketplace michielwittkampf/decision-bar, then install the plugin decision-bar.
+Add the marketplace `michielwittkampf/decision-bar`, then install the plugin `decision-bar`.
 
 ### In the desktop app
 
-In a new session in the Code tab, send:
+In a new session in the Code tab, send the pompt:
 
 ```text
 /plugin marketplace add michielwittkampf/decision-bar
 ```
 
-The app opens a dialog to add the marketplace: click **Sync**, then **Add to this computer** next
-to Decision bar, and **Continue**. Every step with a screenshot:
+The app opens a dialog to add the marketplace: click **`Sync`**, then **`Add to this computer`** next
+to 'Decision bar', and **`Continue`**. Every step with a screenshot:
 [Install in the desktop app](docs/install-desktop-app.md).
 
 ### From a shell
@@ -44,13 +44,13 @@ Other ways, such as `/plugin` in a terminal session, are in
 
 ### After installing
 
-The installer may report "1 userConfig option not yet set". You can ignore it: that option is on
-by default, and you can turn it off in `/config`.
-
 After installing, new sessions have the bar right away; in a session that was already open, run
 `/reload-plugins` once.
 
-Works in the desktop app (Code tab) and in the terminal, and on mobile with buttons only. Not yet
+The installer may report "1 userConfig option not yet set". You can ignore it: that option is on
+by default, and you can turn it off in `/config`.
+
+The plugin works in the desktop app (Code tab) and in the terminal, and on mobile with buttons only. Not yet
 in a side chat of the desktop app, where Claude asks in the chat instead
 ([#103429](https://github.com/anthropics/claude-code/issues/103429)).
 
