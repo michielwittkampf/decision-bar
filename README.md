@@ -15,15 +15,34 @@ disagree or add a remark, and send one or all at once.
 
 Add the marketplace michielwittkampf/decision-bar, then install the plugin decision-bar.
 
-One can install the plugin with one command from a shell or command prompt, also if you use the desktop
-app. This requires the `claude` command to be available in your shell ([setup](https://code.claude.com/docs/en/setup))
-and git (Git for Windows on Windows).
+### In the desktop app
+
+In a new session in the Code tab, send:
+
+```text
+/plugin marketplace add michielwittkampf/decision-bar
+```
+
+The app opens a dialog to add the marketplace: click **Sync**, then **Add to this computer** next
+to Decision bar, and **Continue**. Every step with a screenshot:
+[Install in the desktop app](docs/install-desktop-app.md).
+
+### From a shell
+
+One command from a shell or command prompt, also if you use the desktop app. This requires the
+`claude` command to be available in your shell
+([setup](https://code.claude.com/docs/en/setup)) and git (Git for Windows on Windows).
 
 ```bash
 claude plugin install decision-bar --marketplace michielwittkampf/decision-bar
 ```
 
-Other ways, such as the desktop app's plugin browser, are in [Install and manage plugins](https://code.claude.com/docs/en/plugins/install).
+### Other ways
+
+Other ways, such as `/plugin` in a terminal session, are in
+[Install and manage plugins](https://code.claude.com/docs/en/plugins/install).
+
+### After installing
 
 The installer may report "1 userConfig option not yet set". You can ignore it: that option is on
 by default, and you can turn it off in `/config`.
