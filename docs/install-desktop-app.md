@@ -37,10 +37,10 @@ The plugin now shows as **Added**, with its version.
 ## 3. Try it
 
 Start a new session and ask Claude for a few test questions in the decision bar, for example
-"ask me three test questions in the decision bar". The decisions appear in the chat and in the bar
+"ask 2 test questions in the bar". The decisions appear in the chat and in the bar
 above the prompt.
 
-<img src="install/6-test.webp" width="540" alt="A session where Claude asked three test questions: a box with the decisions in the chat, and the collapsed bar above the prompt">
+<img src="install/6-test.png" width="600" alt="A session where Claude asked two test questions: a box with the decisions in the chat, and the collapsed bar above the prompt">
 
 ## Remove it
 
